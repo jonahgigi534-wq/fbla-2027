@@ -1,83 +1,10 @@
 /*
- * The two pieces lifted straight from the restaurant's own site: the location tiles
- * and the guest review carousel.
+ * The piece lifted straight from the restaurant's own site: the guest review carousel.
  *
- * They live apart from components.css because both are presentation copied to match
- * houseofpies.com rather than patterns this program invented, and keeping them in one
- * file makes it obvious which is which when someone asks what was borrowed.
+ * It lives apart from components.css because it is presentation copied to match
+ * houseofpies.com rather than a pattern this program invented, and keeping it in its
+ * own file makes it obvious what was borrowed when someone asks.
  */
-
-/*
- * Location tiles.
- *
- * The restaurant publishes each storefront photograph with the place name already
- * part of the picture, so there is no text to lay over it here. What these rules do
- * is frame it: the same rounding as the menu photographs, and the facts underneath
- * stretched so the order button sits on one line across a whole row of tiles.
- */
-.location-tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  border-radius: 0;
-}
-
-.location-tile--selected {
-  outline: 3px solid var(--color-orange);
-  outline-offset: 6px;
-}
-
-.location-tile__media {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  border-radius: 0;
-  overflow: hidden;
-  background: var(--color-surface-sunk);
-}
-
-.location-tile__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 240ms ease;
-}
-
-.location-tile:hover .location-tile__media img {
-  transform: scale(1.04);
-}
-
-.location-tile__facts {
-  display: flex;
-  /* The section heading above is centred; addresses and hours read better left. */
-  text-align: left;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-2);
-  align-items: flex-start;
-}
-
-/* Pushed down so a two line address does not drop one tile's button below its row. */
-.location-tile__facts .button {
-  margin-top: auto;
-}
-
-.location-tile__row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.location-tile__status {
-  font-weight: 600;
-  font-size: var(--text-sm);
-}
-.location-tile__address,
-.location-tile__hours {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  margin: 0;
-}
 
 /*
  * The guest review carousel.
@@ -249,35 +176,5 @@
   }
   .testimonials__controls {
     justify-content: center;
-  }
-}
-
-/*
- * The location grid runs four across and centres whatever is left over, which is how
- * the restaurant lays out its six storefronts: a row of four, then a row of two under
- * the middle of it. Flex rather than grid, because grid would leave the last two
- * hanging off the left edge.
- */
-.location-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-5);
-}
-
-.location-grid > * {
-  flex: 0 1 calc((100% - 3 * var(--space-5)) / 4);
-  min-width: 240px;
-}
-
-@media (max-width: 900px) {
-  .location-grid > * {
-    flex-basis: calc((100% - var(--space-5)) / 2);
-  }
-}
-
-@media (max-width: 560px) {
-  .location-grid > * {
-    flex-basis: 100%;
   }
 }

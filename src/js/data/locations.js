@@ -57,7 +57,8 @@ function twentyFourHoursOnWeekends(weekdayOpenMinute) {
 /**
  * Every restaurant that can take an order.
  *
- * Delivery areas are fixed ZIP lists, which need no network lookup.
+ * Delivery areas are fixed ZIP lists, which need no network lookup. lon and lat put
+ * each one on the map, read off its street address to about a block.
  */
 export const LOCATIONS = [
   {
@@ -69,6 +70,8 @@ export const LOCATIONS = [
     street: '3112 Kirby Drive',
     cityStateZip: 'Houston, TX 77098',
     zip: '77098',
+    lon: -95.418,
+    lat: 29.738,
     phone: '(713) 528-3816',
     imageId: 'loc-kirby',
     hours: sameHoursEveryDay(OPENS_AT_7AM, MINUTES_PER_DAY),
@@ -84,6 +87,8 @@ export const LOCATIONS = [
     street: '6142 Westheimer Road',
     cityStateZip: 'Houston, TX 77057',
     zip: '77057',
+    lon: -95.485,
+    lat: 29.738,
     phone: '(713) 782-1290',
     imageId: 'loc-westheimer',
     hours: sameHoursEveryDay(OPENS_AT_7AM, MINUTES_PER_DAY),
@@ -99,6 +104,8 @@ export const LOCATIONS = [
     street: '11311 Fuqua Street',
     cityStateZip: 'Houston, TX 77089',
     zip: '77089',
+    lon: -95.216,
+    lat: 29.609,
     phone: '(832) 203-7549',
     imageId: 'loc-fuqua',
     hours: sameHoursEveryDay(0, MINUTES_PER_DAY),
@@ -114,6 +121,8 @@ export const LOCATIONS = [
     street: '1330 Lake Woodlands Drive',
     cityStateZip: 'The Woodlands, TX 77380',
     zip: '77380',
+    lon: -95.462,
+    lat: 30.168,
     phone: '(713) 389-5514',
     imageId: 'loc-woodlands',
     hours: sameHoursEveryDay(OPENS_AT_7AM, MINUTES_PER_DAY),
@@ -129,6 +138,8 @@ export const LOCATIONS = [
     street: '25686 Northwest Freeway',
     cityStateZip: 'Cypress, TX 77429',
     zip: '77429',
+    lon: -95.706,
+    lat: 29.997,
     phone: '(346) 379-8398',
     imageId: 'loc-cypress',
     hours: sameHoursEveryDay(OPENS_AT_7AM, MINUTES_PER_DAY),
@@ -144,6 +155,8 @@ export const LOCATIONS = [
     street: '20802 Katy Freeway',
     cityStateZip: 'Katy, TX 77449',
     zip: '77449',
+    lon: -95.733,
+    lat: 29.784,
     phone: '(281) 717-8400',
     imageId: 'loc-katy',
     hours: twentyFourHoursOnWeekends(OPENS_AT_7AM),

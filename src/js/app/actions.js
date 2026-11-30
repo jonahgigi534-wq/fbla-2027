@@ -144,5 +144,5 @@ export function setOrderType(orderTypeId) {
  * @returns {void}
  */
 export function setLocation(locationId) {
-  update(() => ({ locationId }));
+  update(() => ({ locationId, hasChosenLocation: true }));
 }
