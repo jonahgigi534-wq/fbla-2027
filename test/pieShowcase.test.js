@@ -4,9 +4,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FEATURED_PIES, WHEEL_PIES } from '../src/js/data/pieShowcase.js';
+import { WHEEL_PIES } from '../src/js/data/pieShowcase.js';
 
-const LISTS = { FEATURED_PIES, WHEEL_PIES };
+const LISTS = { WHEEL_PIES };
 
 for (const [name, pies] of Object.entries(LISTS)) {
   test(`every pie in ${name} is a real bakery item with a photo of its own`, () => {

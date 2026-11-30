@@ -261,13 +261,16 @@ function resultsBody(results) {
  *
  * @param {HTMLElement} container The main element to render into.
  * @param {object} [params] Route parameters.
- * @param {string} [params.categoryId] Opens the screen filtered to one category.
+ * @param {string} [params.categoryId] Opens the screen filtered to one section or one
+ *   category.
  * @returns {void}
  */
 export function renderMenu(container, params = {}) {
   if (params.categoryId) {
-    const category = findCategory(params.categoryId);
-    if (!category) {
+    // The address can name a whole section, such as /menu/bakery, or one category.
+    const section = SECTIONS.find((candidate) => candidate.id === params.categoryId);
+    const category = section ? null : findCategory(params.categoryId);
+    if (!section && !category) {
       // The same answer an unknown item gets, rather than quietly showing the whole
       // menu and leaving the customer to wonder where the category went.
       render(
@@ -281,8 +284,8 @@ export function renderMenu(container, params = {}) {
       );
       return;
     }
-    view.categoryId = category.id;
-    view.sectionId = category.sectionId;
+    view.sectionId = section ? section.id : category.sectionId;
+    view.categoryId = category ? category.id : null;
   }
 
   const countLine = el('p', { class: 'result-count', role: 'status', 'aria-live': 'polite' });
