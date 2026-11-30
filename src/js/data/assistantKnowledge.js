@@ -299,7 +299,7 @@ export const INTENTS = [
     keywords: ['how', 'order', 'ordering', 'checkout', 'work', 'works', 'use', 'start'],
     answer: () =>
       reply(
-        'Pick a restaurant on the home screen, add what you want from the menu, then open your cart to choose pickup or delivery and check out. You can set a spending limit before you check out, and change or cancel an order afterwards until the kitchen starts cooking.',
+        'Pick a restaurant on the Find a restaurant map, add what you want from the menu, then open your cart to choose pickup or delivery and check out. You can set a spending limit before you check out, and change or cancel an order afterwards until the kitchen starts cooking.',
         {
           links: [
             { label: 'Browse the menu', path: '/menu' },

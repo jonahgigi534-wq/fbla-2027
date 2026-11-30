@@ -1,0 +1,582 @@
+/*
+ * The Find a restaurant screen and its Texas map.
+ *
+ * The screen fills the window under the header, edge to edge: the search and the
+ * list on the left, the map taking the rest. On a phone the map sits on top and the
+ * list follows it down the page.
+ *
+ * The map is drawn in light, quiet colours so the orange pins are the first thing
+ * seen. Which names show depends on data-detail, which ui/components/texasMap.js sets
+ * from the zoom: state, region, or street.
+ */
+
+.app-main:has(> .find-restaurant) {
+  max-width: none;
+  padding: 0;
+}
+
+.find-restaurant {
+  --map-land: #ebe9dc;
+  --map-texas: #f7f4ea;
+  --map-water: #b5d0ea;
+  --map-border: #b9ae96;
+  --map-road: #ffffff;
+  --map-road-edge: #d8cfbb;
+  --map-ink: #4a3f37;
+  --map-control-sign: #8c1c13;
+
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) 1fr;
+  height: calc(100dvh - var(--header-height));
+  min-height: 520px;
+}
+
+/* The left panel */
+
+.find-restaurant__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.find-restaurant__ask {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-orange-soft);
+  font-size: var(--text-sm);
+}
+
+.find-restaurant__title {
+  margin: 0;
+  font-size: var(--text-3xl);
+}
+
+.find-restaurant__lede {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.find-restaurant__search {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.find-restaurant__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.find-restaurant__input:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 1px;
+}
+
+.find-restaurant__go {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-orange-dark);
+  color: var(--color-text-inverse);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.find-restaurant__go:hover {
+  background: var(--color-orange-darker);
+}
+
+.find-restaurant__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.find-restaurant__summary {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.find-restaurant__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+/* One restaurant in the list */
+
+.restaurant-card {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  border-left: 3px solid transparent;
+}
+
+.restaurant-card__photo {
+  width: 76px;
+  height: 76px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.restaurant-card__facts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.restaurant-card--selected {
+  border-left-color: var(--color-orange);
+  background: var(--color-cream);
+}
+
+.restaurant-card__name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  text-align: left;
+  cursor: pointer;
+}
+
+.restaurant-card__name:hover > span:first-child {
+  text-decoration: underline;
+}
+
+.restaurant-card__miles {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.restaurant-card__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.restaurant-card__line,
+.restaurant-card__hours {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.restaurant-card__hours {
+  color: var(--color-text-muted);
+}
+
+.restaurant-card .button {
+  margin-top: var(--space-2);
+}
+
+/* Nothing found */
+
+.find-restaurant__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.find-restaurant__empty p {
+  margin: 0;
+}
+
+.find-restaurant__empty-title {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.find-restaurant__empty-icon {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* The map */
+
+.find-restaurant__map {
+  position: relative;
+  min-width: 0;
+}
+
+.texas-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--map-land);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.texas-map:focus-visible {
+  outline: 3px solid var(--color-orange);
+  outline-offset: -3px;
+}
+
+.texas-map--dragging {
+  cursor: grabbing;
+}
+
+.texas-map__shapes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.texas-map__shapes path {
+  vector-effect: non-scaling-stroke;
+}
+
+.texas-map__land {
+  fill: var(--map-land);
+}
+
+.texas-map__water {
+  fill: var(--map-water);
+}
+
+.texas-map__texas {
+  fill: var(--map-texas);
+  stroke: var(--map-border);
+  stroke-width: 1.4;
+}
+
+.texas-map__border {
+  fill: none;
+  stroke: var(--map-border);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+
+.texas-map__road-casing,
+.texas-map__road {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.texas-map__road-casing {
+  stroke: var(--map-road-edge);
+  stroke-width: 4;
+}
+
+.texas-map__road {
+  stroke: var(--map-road);
+  stroke-width: 2.2;
+}
+
+.texas-map__road-casing.texas-map__road--local,
+.texas-map__road.texas-map__road--local {
+  display: none;
+}
+
+.texas-map[data-detail='street'] .texas-map__road--local {
+  display: inline;
+}
+
+/* Names on the map. The transform places each one; translate centres it. */
+
+.texas-map__labels,
+.texas-map__pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.texas-map__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+  color: var(--map-ink);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--map-texas),
+    0 0 3px var(--map-texas),
+    0 0 6px var(--map-texas);
+}
+
+.texas-map__label--major {
+  font-weight: 600;
+}
+
+.texas-map__label--minor,
+.texas-map__label--local {
+  display: none;
+  font-size: var(--text-xs);
+}
+
+.texas-map[data-detail='region'] .texas-map__label--minor,
+.texas-map[data-detail='street'] .texas-map__label--minor,
+.texas-map[data-detail='street'] .texas-map__label--local {
+  display: block;
+}
+
+.texas-map__label--state {
+  font-size: var(--text-2xl);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #a89c86;
+  text-shadow: none;
+}
+
+.texas-map__label--neighbor {
+  font-size: var(--text-xs);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #9a8f7c;
+  text-shadow: none;
+}
+
+.texas-map:not([data-detail='state']) .texas-map__label--state,
+.texas-map:not([data-detail='state']) .texas-map__label--neighbor {
+  display: none;
+}
+
+.texas-map__label--water {
+  font-style: italic;
+  color: #4d6f8f;
+  text-shadow: none;
+}
+
+/* A town the search marker already names. */
+.texas-map__labels .texas-map__label.texas-map__label--covered {
+  display: none;
+}
+
+/* Pins. Each button is a point; its parts hang off it so the tip sits on the spot. */
+
+.texas-map__pin,
+.texas-map__cluster,
+.texas-map__place {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+}
+
+.texas-map__pin {
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.texas-map__pin[hidden],
+.texas-map__cluster[hidden],
+.texas-map__place[hidden] {
+  display: none;
+}
+
+.texas-map__pin-head {
+  position: absolute;
+  left: -12px;
+  top: -30px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-orange);
+  rotate: -45deg;
+  box-shadow: var(--shadow-md);
+  transition: scale 0.15s ease;
+}
+
+.texas-map__pin-head::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.texas-map__pin-name {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  translate: -50% 0;
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px #ffffff,
+    0 0 3px #ffffff,
+    0 0 5px #ffffff;
+}
+
+.texas-map[data-detail='state'] .texas-map__pin-name {
+  display: none;
+}
+
+.texas-map__pin:hover .texas-map__pin-head,
+.texas-map__pin--selected .texas-map__pin-head {
+  scale: 1.2;
+}
+
+.texas-map__pin--selected .texas-map__pin-head {
+  background: var(--color-danger);
+}
+
+.texas-map__pin:focus-visible {
+  outline: none;
+}
+
+.texas-map__pin:focus-visible .texas-map__pin-head {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.texas-map__cluster {
+  translate: -50% -50%;
+  width: 38px;
+  height: 38px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--color-orange);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+}
+
+.texas-map__cluster:hover {
+  background: var(--color-orange-dark);
+}
+
+.texas-map__cluster:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* The place that was searched for */
+
+.texas-map__place {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  translate: -7px -50%;
+  color: var(--color-info);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow:
+    0 0 3px #ffffff,
+    0 0 3px #ffffff;
+}
+
+.texas-map__place::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: var(--color-info);
+  box-shadow: 0 0 0 4px rgba(31, 86, 115, 0.25);
+}
+
+/* Zoom buttons, kept above the pie assistant's button in the same corner */
+
+.texas-map__zoom {
+  position: absolute;
+  right: calc(var(--assistant-gap) + (var(--assistant-launcher) - 40px) / 2);
+  bottom: calc(var(--assistant-gap) * 2 + var(--assistant-launcher));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.texas-map__zoom-button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--map-control-sign);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+}
+
+.texas-map__zoom-button:hover {
+  background: var(--color-cream);
+}
+
+.texas-map__zoom-button:focus-visible {
+  outline: 3px solid var(--color-orange);
+  outline-offset: 2px;
+}
+
+/* Phones: the map on top, the list below it */
+
+@media (max-width: 800px) {
+  .find-restaurant {
+    grid-template-columns: 1fr;
+    grid-template-rows: 48vh auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .find-restaurant__map {
+    grid-row: 1;
+  }
+
+  /* The assistant's button floats over the list here, not the map. */
+  .texas-map__zoom {
+    right: var(--space-3);
+    bottom: var(--space-3);
+  }
+
+  .find-restaurant__panel {
+    grid-row: 2;
+    overflow: visible;
+    border-right: 0;
+    padding: var(--space-5) var(--space-4);
+  }
+}

@@ -11,7 +11,7 @@ export const HELP_ARTICLES = [
     group: 'Ordering',
     title: 'How to place an order',
     keywords: ['order', 'start', 'buy', 'checkout', 'begin', 'tip'],
-    body: 'Pick a restaurant on the home screen, since hours and delivery areas differ between the six. Open the menu, tap an item, choose a quantity, and add it. When you are ready, open your order from the header, choose pickup, delivery, or dine in, then go to checkout. You will be asked for a name, a phone number, an email for the receipt, and a collection time. The order summary beside the form is where you add a tip if you want one, and the total updates as you choose.',
+    body: 'Pick a restaurant first, since hours and delivery areas differ between the six. The site asks the first time you open the menu, and the map shows where each one is. Open the menu, tap an item, choose a quantity, and add it. When you are ready, open your order from the header, choose pickup, delivery, or dine in, then go to checkout. You will be asked for a name, a phone number, an email for the receipt, and a collection time. The order summary beside the form is where you add a tip if you want one, and the total updates as you choose.',
   },
   {
     id: 'find-something',

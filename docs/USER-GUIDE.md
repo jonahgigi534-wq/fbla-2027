@@ -5,9 +5,12 @@ during a demonstration.
 
 ## Ordering
 
-**Pick a restaurant first.** The home screen lists all six with a live open or closed
-badge, and Locations in the header shows the same six with full hours and phone
-numbers. Hours differ: Fuqua never closes, Katy runs around the clock on weekends, and
+**Pick a restaurant first.** The first time you open the menu, your order, or checkout,
+the site asks which restaurant you are ordering from. Find a restaurant lists all six
+with a live open or closed badge, hours, and phone numbers, beside a map of Texas with
+each one marked. Type a town or a ZIP code to sort them nearest first, or press a pin.
+Once you choose, you go straight on to where you were headed, and the choice is
+remembered. To change it later, press the restaurant name in the header. Hours differ: Fuqua never closes, Katy runs around the clock on weekends, and
 the other four run 7:00 AM to midnight. Delivery areas differ too, so the choice
 changes what you can order and when you can collect it.
 

@@ -6,6 +6,7 @@
 import { addRoute, currentPath, navigate, start } from './app/router.js';
 import { getState, subscribe } from './app/store.js';
 import { isUsingTemporaryStorage } from './app/storage.js';
+import { needsRestaurantFirst } from './app/restaurantGate.js';
 import { findLocation } from './data/locations.js';
 import { el, render } from './ui/dom.js';
 import { clearToasts } from './ui/components/toast.js';
@@ -104,9 +105,15 @@ function renderNav() {
         cartCount > 0 ? el('span', { class: 'app-nav__badge', text: String(cartCount) }) : null,
       ]
     ),
-    location
-      ? el('span', { class: 'app-nav__location', text: `Ordering from ${location.name}` })
-      : null,
+    el('a', {
+      class: 'app-nav__location',
+      href: '#/locations',
+      title: 'Change restaurant',
+      text:
+        location && getState().hasChosenLocation
+          ? `Ordering from ${location.name}`
+          : 'Choose a restaurant',
+    }),
   ]);
 }
 
@@ -126,8 +133,13 @@ let activeScreen = { name: 'home', params: {} };
 function showScreen(name, params) {
   activeScreen = { name, params };
   clearToasts();
-  const renderScreen = SCREENS[name] ?? renderNotFound;
-  renderScreen(main, params);
+  if (needsRestaurantFirst(name, getState())) {
+    // The address stays where the customer was going. Picking a restaurant changes the
+    // state, the screen is drawn again, and this time it is the one they asked for.
+    renderLocations(main, { isAskingFirst: true });
+  } else {
+    (SCREENS[name] ?? renderNotFound)(main, params);
+  }
   renderNav();
   main.focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: 'auto' });

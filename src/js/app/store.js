@@ -33,6 +33,7 @@ function createInitialState() {
     stockOverrides: {},
     budgetCapCents: null,
     promoCode: null,
+    hasChosenLocation: false,
     isManagerUnlocked: false,
     nextOrderNumber: nextOrderNumberAfter(seeded),
   };
