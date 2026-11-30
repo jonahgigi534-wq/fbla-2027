@@ -1,10 +1,10 @@
 /**
- * The pies the home screen shows off, picked by hand for how they look in their
+ * The pies on the home screen's pie wheel, picked by hand for how they look in their
  * photos.
  *
  * The restaurant's own featured dishes (isPopular on a catalog item) are mostly
  * breakfast plates, and a steak and eggs photo is not what sells a place called House
- * of Pies. Those keep their popular mark for the assistant and search. These lists are
+ * of Pies. Those keep their popular mark for the assistant and search. This list is
  * only for the home screen.
  */
 
@@ -19,18 +19,6 @@ import { findItem } from './menu.js';
 function itemsFor(ids) {
   return ids.map((id) => findItem(id));
 }
-
-/** The grid of featured pies. */
-export const FEATURED_PIES = itemsFor([
-  'bayou-goo-pie-slice',
-  'fresh-strawberry-pie-slice',
-  'texas-pecan-pie-slice',
-  'cherry-pie-slice',
-  'lemon-meringue-pie-slice',
-  'chocolate-cream-pie-slice',
-  'apple-pie-slice',
-  'ny-strawberry-cheesecake-slice',
-]);
 
 /**
  * The slices of the pie wheel, clockwise from the top. Twelve makes each slice wide
