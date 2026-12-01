@@ -296,7 +296,8 @@ export const INTENTS = [
     label: 'How do I order?',
     isSuggested: false,
     phrases: ['how do i order', 'how does this work', 'how to use'],
-    keywords: ['how', 'order', 'ordering', 'checkout', 'work', 'works', 'use', 'start'],
+    // No 'how' on its own: "how much is the pecan pie" is about the pie, not ordering.
+    keywords: ['order', 'ordering', 'checkout', 'work', 'works', 'use', 'start'],
     answer: () =>
       reply(
         'Pick a restaurant on the Find a restaurant map, add what you want from the menu, then open your cart to choose pickup or delivery and check out. You can set a spending limit before you check out, and change or cancel an order afterwards until the kitchen starts cooking.',
