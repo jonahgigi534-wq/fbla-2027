@@ -188,6 +188,19 @@
   overflow: hidden;
 }
 
+/* Opened with More: the whole description, scrolling inside the card if it is long. */
+.pie-wheel__description.is-expanded {
+  display: block;
+  max-height: 9.5em;
+  overflow-y: auto;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+.pie-wheel__card .more-toggle {
+  margin: calc(-1 * var(--space-2)) auto var(--space-2);
+}
+
 .pie-wheel__buy {
   display: flex;
   align-items: center;

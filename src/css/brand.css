@@ -42,6 +42,8 @@
 .testimonials__track {
   --per-view: 3;
   display: flex;
+  /* Cards keep their own height, so opening one review does not stretch the others. */
+  align-items: flex-start;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -55,7 +57,6 @@
 
 .testimonial__card {
   position: relative;
-  height: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -82,10 +83,29 @@
   color: var(--color-border-strong);
 }
 
+.testimonial__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+}
+
+/* Four lines, then More. Six reviews at full length made cards of six heights. */
 .testimonial__text {
   margin: 0;
-  flex: 1;
-  color: var(--color-text-muted);
+  color: var(--color-text);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.testimonial__text.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
 }
 
 .testimonial__source {
@@ -121,14 +141,18 @@
 .testimonials__controls {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: var(--space-3);
   margin-top: var(--space-5);
 }
 
 .testimonials__page {
+  min-width: 3.5em;
+  margin: 0;
+  text-align: center;
   font-weight: 700;
   font-size: var(--text-sm);
+  word-spacing: 0.15em;
 }
 
 .carousel-button {

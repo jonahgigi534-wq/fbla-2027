@@ -19,6 +19,7 @@ import { flickRotation, pickSlice, rotationToShow, sliceAngle } from '../../doma
 import { drawWheel } from './pieWheelDrawing.js';
 import { createMotion } from './pieWheelMotion.js';
 import { attachDrag } from './pieWheelDrag.js';
+import { moreToggle } from './moreToggle.js';
 
 /** A spin: a slow start, a long glide, and a few whole turns on the way. */
 const SPIN = { ms: 4600, easing: 'cubic-bezier(0.3, 0, 0.1, 1)', turns: 3 };
@@ -62,6 +63,7 @@ function buildView(disc, count) {
   const name = el('p', { class: 'pie-wheel__name' });
   const pointer = el('span', { class: 'pie-wheel__pointer', 'aria-hidden': 'true' });
   const description = el('p', { class: 'pie-wheel__description' });
+  const more = moreToggle(description, 'description');
   const price = el('span', { class: 'pie-wheel__price' });
   const orderButton = el(
     'button',
@@ -82,6 +84,7 @@ function buildView(disc, count) {
   const announcement = el('p', { class: 'visually-hidden', 'aria-live': 'polite' });
   const card = el('div', { class: 'pie-wheel__card' }, [
     description,
+    more.button,
     el('div', { class: 'pie-wheel__buy' }, [price, orderButton]),
   ]);
   const stage = el('div', { class: 'pie-wheel__stage' }, [
@@ -97,8 +100,7 @@ function buildView(disc, count) {
   stage.style.setProperty('--pie-wheel-slice', `${sliceAngle(count)}deg`);
   const root = el('section', { class: 'section pie-wheel', 'aria-labelledby': 'pie-wheel-title' }, [
     el('div', { class: 'section__head' }, [
-      el('h2', { id: 'pie-wheel-title', text: 'Cannot pick a pie?' }),
-      el('p', { class: 'section__lede', text: 'Turn the wheel, or let it spin for you.' }),
+      el('h2', { id: 'pie-wheel-title', text: "Can't pick a pie?" }),
     ]),
     stage,
     el('div', { class: 'pie-wheel__controls' }, [spinButton]),
@@ -110,6 +112,7 @@ function buildView(disc, count) {
     name,
     pointer,
     description,
+    more,
     price,
     orderButton,
     previous,
@@ -138,6 +141,7 @@ export function pieWheel(pies, onOrder) {
     const pie = pies[index];
     view.name.textContent = pieName(pie);
     view.description.textContent = pie.description;
+    view.more.refresh();
     view.price.textContent = `${formatUSD(pie.priceCents)} a slice`;
   };
 
