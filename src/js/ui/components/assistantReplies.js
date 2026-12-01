@@ -6,9 +6,12 @@
 import { el } from '../dom.js';
 import { itemCard } from './itemCard.js';
 import { findAnswer } from '../../domain/assistant.js';
+import { answerFromMenu } from '../../domain/menuAnswers.js';
+import { queryMenu } from '../../domain/search.js';
 import { INTENTS } from '../../data/assistantKnowledge.js';
 import { getState } from '../../app/store.js';
-import { ALL_ITEMS } from '../../data/menu.js';
+import { ALL_ITEMS, SECTIONS } from '../../data/menu.js';
+import { ALLERGEN_LABELS } from '../../data/dietaryRules.js';
 import { findLocation } from '../../data/locations.js';
 import { stockFor, withLiveStock } from '../../domain/inventory.js';
 import { calculateOrderTotals } from '../../domain/pricing.js';
@@ -88,6 +91,31 @@ function linkButtons(links, onGo) {
 }
 
 /**
+ * Answers a question about the menu, or about one of the assistant's topics.
+ *
+ * @param {string} question The question, already trimmed.
+ * @returns {{answer: object|null, suggestions: object[]}} The answer, or null when
+ *   neither fits, and topics to offer next.
+ */
+function answerQuestion(question) {
+  const result = findAnswer(INTENTS, question);
+  const context = buildContext();
+  const fromMenu = answerFromMenu(question, result.matched ? result.intent : null, {
+    items: context.items,
+    sections: SECTIONS,
+    allergenLabels: ALLERGEN_LABELS,
+    search: queryMenu,
+  });
+  if (fromMenu) {
+    return { answer: fromMenu, suggestions: result.matched ? [] : result.suggestions };
+  }
+  return {
+    answer: result.matched ? result.intent.answer(context) : null,
+    suggestions: result.suggestions,
+  };
+}
+
+/**
  * Builds the built in matcher's answer, with a note first when it is standing in.
  *
  * @param {string} question The question, already trimmed.
@@ -98,18 +126,19 @@ function linkButtons(links, onGo) {
  * @returns {Array<Node|null>} The message contents.
  */
 export function matcherReply(question, { note = null, onAsk, onGo }) {
-  const result = findAnswer(INTENTS, question);
+  const { answer, suggestions } = answerQuestion(question);
   const noteLine = note ? el('p', { class: 'chat__followup', text: note }) : null;
 
-  if (!result.matched) {
+  if (!answer) {
     return [
       noteLine,
-      el('p', { text: 'I did not follow that one. These are the closest things I can help with:' }),
-      suggestionChips(result.suggestions, onAsk),
+      el('p', {
+        text: 'I did not follow that one. You can name a dish, like bayou goo pie, or try one of these:',
+      }),
+      suggestionChips(suggestions, onAsk),
     ];
   }
 
-  const answer = result.intent.answer(buildContext());
   return [
     noteLine,
     el('p', { text: answer.text }),
@@ -121,10 +150,10 @@ export function matcherReply(question, { note = null, onAsk, onGo }) {
         )
       : null,
     linkButtons(answer.links, onGo),
-    result.suggestions.length > 0
+    suggestions.length > 0
       ? el('div', {}, [
           el('p', { class: 'chat__followup', text: 'You could also ask:' }),
-          suggestionChips(result.suggestions, onAsk),
+          suggestionChips(suggestions, onAsk),
         ])
       : null,
   ];
@@ -142,7 +171,6 @@ export function matcherReply(question, { note = null, onAsk, onGo }) {
  * @returns {Array<Node|null>} The message contents.
  */
 export function aiReply(question, text, onGo) {
-  const result = findAnswer(INTENTS, question);
-  const links = result.matched ? result.intent.answer(buildContext()).links : [];
-  return [el('p', { text }), linkButtons(links, onGo)];
+  const { answer } = answerQuestion(question);
+  return [el('p', { text }), linkButtons(answer ? answer.links : [], onGo)];
 }

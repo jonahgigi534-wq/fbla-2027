@@ -7,7 +7,7 @@ are earned in the room rather than in the code.
 
 **Comments, naming, and formatting**
 
-- Every function has a documentation block, private helpers included. 423 of 423,
+- Every function has a documentation block, private helpers included. 442 of 442,
   checked by
   `npm run check`, not by inspection.
 - Every file opens with a short block saying what it is for, and why where that
@@ -59,6 +59,10 @@ are earned in the room rather than in the code.
   the model cannot be reached, a built in matcher answers from this device: it scores
   keyword matches against a knowledge base and tolerates typos through bounded edit
   distance. 38 phrasings and 8 misspellings are pinned in `test/assistant.test.js`.
+  Before the topics, it looks for a dish or category named in the question, weighting
+  rare name words over common ones like pie, so "where is bayou goo pie" says where the
+  pie is on the menu instead of listing the restaurants; `test/menuAnswers.test.js`
+  pins that case and eleven more.
   Either way the customer gets an answer, and the panel says which one gave it.
 
 **Input validation on both syntactical and semantic levels**
