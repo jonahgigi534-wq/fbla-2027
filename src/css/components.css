@@ -358,3 +358,29 @@
 .brand-mark {
   color: var(--color-orange);
 }
+
+/*
+ * More and Less under text cut off after a few lines (see moreToggle.js). Set like a
+ * link, bold and underlined, rather than as another button competing with the real
+ * ones on the card.
+ */
+.more-toggle {
+  align-self: flex-start;
+  padding: var(--space-1) 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.more-toggle:hover {
+  color: var(--color-orange-dark);
+}
+
+.more-toggle[hidden] {
+  display: none;
+}

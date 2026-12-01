@@ -3,6 +3,7 @@
  */
 
 import { el } from '../dom.js';
+import { moreToggle } from './moreToggle.js';
 import { TESTIMONIALS, TESTIMONIAL_SOURCE } from '../../data/testimonials.js';
 import { clampPage, pageCount, slideOffset } from '../../domain/carousel.js';
 
@@ -43,17 +44,19 @@ function starRow(rating) {
 }
 
 /**
- * Builds one review card.
+ * Builds one review card. Long reviews stop after a few lines with a More button, so
+ * every card on a page stays the same height until someone asks to read on.
  *
  * @param {object} review An entry from data/testimonials.js.
  * @returns {HTMLElement} The list item holding the card.
  */
 function testimonialCard(review) {
+  const text = el('p', { class: 'testimonial__text', text: review.quote });
   return el('li', { class: 'testimonial' }, [
     el('article', { class: 'testimonial__card' }, [
       el('span', { class: 'testimonial__quote-mark', 'aria-hidden': 'true', text: '“' }),
       starRow(review.rating),
-      el('p', { class: 'testimonial__text', text: review.quote }),
+      el('div', { class: 'testimonial__body' }, [text, moreToggle(text, 'review').button]),
       el('div', { class: 'testimonial__foot' }, [
         el('span', {
           class: 'testimonial__avatar',
