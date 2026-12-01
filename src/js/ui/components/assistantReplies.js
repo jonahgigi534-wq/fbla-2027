@@ -109,7 +109,7 @@ export function matcherReply(question, { note = null, onAsk, onGo }) {
     ];
   }
 
-  const answer = result.intent.answer(buildContext());
+  const answer = result.intent.answer({ ...buildContext(), question });
   return [
     noteLine,
     el('p', { text: answer.text }),
@@ -143,6 +143,6 @@ export function matcherReply(question, { note = null, onAsk, onGo }) {
  */
 export function aiReply(question, text, onGo) {
   const result = findAnswer(INTENTS, question);
-  const links = result.matched ? result.intent.answer(buildContext()).links : [];
+  const links = result.matched ? result.intent.answer({ ...buildContext(), question }).links : [];
   return [el('p', { text }), linkButtons(links, onGo)];
 }
