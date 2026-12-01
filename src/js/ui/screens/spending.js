@@ -10,6 +10,7 @@ import { navigate } from '../../app/router.js';
 import { findItem } from '../../data/menu.js';
 import { buildReport, sortRows } from '../../domain/reports.js';
 import { formatUSD } from '../../domain/money.js';
+import { daysAgo } from '../../domain/localDates.js';
 
 /** How many favorites to name. */
 const FAVOURITES_SHOWN = 5;
@@ -23,18 +24,6 @@ const RANGES = [
 
 /** Which range is selected. */
 const view = { rangeId: '90' };
-
-/**
- * Returns an ISO date a number of days before today.
- *
- * @param {number} daysAgo How far back.
- * @returns {string} An ISO date.
- */
-function isoDaysAgo(daysAgo) {
-  const date = new Date();
-  date.setDate(date.getDate() - daysAgo);
-  return date.toISOString().slice(0, 10);
-}
 
 /**
  * Builds one headline figure.
@@ -133,7 +122,7 @@ export function renderSpending(container) {
     }
 
     const range = RANGES.find((candidate) => candidate.id === view.rangeId);
-    const options = { startDate: isoDaysAgo(range.days - 1), endDate: isoDaysAgo(0) };
+    const options = { startDate: daysAgo(range.days - 1), endDate: daysAgo(0) };
     const byItem = buildReport(mine, { ...options, groupBy: 'item' });
     const totals = buildReport(mine, { ...options, groupBy: 'day' }).totals;
     const favorites = sortRows(byItem.rows, 'units').slice(0, FAVOURITES_SHOWN);
