@@ -16,13 +16,17 @@ changes what you can order and when you can collect it.
 
 **Find something.** The menu holds 426 items across 34 categories.
 
-- The search box matches item names first and ingredients second, so searching
-  `pecan` puts the pecan pies above a burger that happens to mention pecans.
-- Section tabs narrow to Food, Bakery, Drinks, A la Carte, or Catering.
-- Chips filter to vegetarian, vegan, sugar free, seasonal, or only what is available.
-- Sort by best match, price either way, or name.
+- The menu opens on the house favorites. The strip under the header lists every
+  category. Press one to see it, or use the arrows at either end to scroll the strip.
+- The magnifying glass at the start of the strip opens search. It offers a few
+  suggested searches and every category before you type. It matches item names
+  first and ingredients second, so searching `pecan` puts the pecan pies above a
+  burger that happens to mention pecans.
+- The filters above the items narrow to vegetarian, vegan, sugar free, seasonal, or
+  only what is available. Sort by best match, price either way, or name.
 
-**Add it.** Open an item to see the price, ingredients, dietary tags, and allergens.
+**Add it.** Press **Add** on any tile to put one in your order straight away. Open an
+item instead to see the price, ingredients, dietary tags, and allergens.
 Choose a quantity and add it. The stepper will not go past what the restaurant has
 left, and it says how many that is.
 

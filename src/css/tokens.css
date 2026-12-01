@@ -27,6 +27,8 @@
   --color-orange-dark: #a94a00;
   --color-orange-darker: #9c4400;
   --color-orange-soft: #fbe8d8;
+  /* The panel under each menu photo, a step paler than the soft orange. */
+  --color-orange-wash: #fdf3e8;
   --color-brown: #150303;
   --color-cream: #faf9f6;
   --color-cream-dark: #f2ece1;

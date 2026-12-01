@@ -176,7 +176,7 @@ function suggestionSection(suggestions, category) {
     ]),
     el(
       'div',
-      { class: 'grid' },
+      { class: 'menu-grid' },
       suggestions.map((other) => itemCard(other, (chosen) => navigate(`/item/${chosen.id}`)))
     ),
   ]);

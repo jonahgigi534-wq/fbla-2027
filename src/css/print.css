@@ -14,6 +14,9 @@
 .button,
 .chip,
 .menu-controls,
+.menu-bar,
+.menu-filters,
+.item-card__add,
 /* Overlays sit on top of the page, so left in they print over the receipt. */
 .assistant,
 .assistant-launcher,

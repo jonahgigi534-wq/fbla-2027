@@ -128,6 +128,7 @@ array
 arrays
 arrive
 arrow
+arrows
 arthur
 article
 articles
@@ -1422,6 +1423,7 @@ macaroni
 macaroon
 machine
 made
+magnifying
 main
 make
 makes
@@ -2113,9 +2115,11 @@ screenshot
 screenshots
 script
 scripted
+scroll
 seabrook
 search
 searchable
+searches
 searching
 seasonal
 seasoning
@@ -2333,6 +2337,7 @@ straws
 street
 streusel
 string
+strip
 stripped
 stripping
 strips
@@ -2357,6 +2362,7 @@ such
 sugar
 suggest
 suggested
+suggestion
 suggestions
 suggestremovals
 suggests
@@ -2386,6 +2392,7 @@ swiss
 switch
 switched
 switches
+switching
 syntactic
 syntactical
 syrup
