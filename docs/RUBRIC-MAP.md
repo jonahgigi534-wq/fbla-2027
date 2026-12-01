@@ -7,7 +7,7 @@ are earned in the room rather than in the code.
 
 **Comments, naming, and formatting**
 
-- Every function has a documentation block, private helpers included. 396 of 396,
+- Every function has a documentation block, private helpers included. 410 of 410,
   checked by
   `npm run check`, not by inspection.
 - Every file opens with a short block saying what it is for, and why where that
@@ -77,7 +77,7 @@ are earned in the room rather than in the code.
 
 **A presentable report the user can customize and analyze**
 
-- Staff → Reports. Customizing is a date range with presets, filters for restaurant
+- Sign in → Staff sign in → Reports. Customizing is a date range with presets, filters for restaurant
   and order type, seven groupings, four measures, and sortable columns.
 - Analyzing is the preceding period of equal length shown beside every figure, a
   percentage change on every row, and generated sentences naming what moved.

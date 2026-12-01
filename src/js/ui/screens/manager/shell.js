@@ -66,7 +66,7 @@ function renderGate(container, returnPath) {
 
   render(container, [
     el('div', { class: 'page-head' }, [
-      el('h1', { text: 'Staff area' }),
+      el('h1', { text: 'Staff sign in' }),
       el('p', {
         class: 'page-head__lede',
         text: 'The order queue, stock levels, and sales reports.',
@@ -79,11 +79,7 @@ function renderGate(container, returnPath) {
         el('span', { class: 'field__hint', text: `Staff PIN: ${STAFF_PIN}` }),
         error,
       ]),
-      el(
-        'button',
-        { class: 'button button--block', type: 'button', onClick: submit },
-        'Unlock the staff area'
-      ),
+      el('button', { class: 'button button--block', type: 'button', onClick: submit }, 'Sign in'),
       el(
         'button',
         {
@@ -124,7 +120,7 @@ export function managerTabs(activePath) {
           navigate('/menu');
         },
       },
-      'Lock and exit'
+      'Sign out'
     ),
     // Between judging rounds the program has to look the way it did at the start of
     // the previous one. Clicking through a cart to empty it by hand is not something

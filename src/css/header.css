@@ -1,0 +1,290 @@
+/*
+ * The header: the logo, the main links, the restaurant being ordered from, the Sign
+ * in menu, and the bag.
+ *
+ * Laid out after the big chain restaurant sites, which put the store and its phone
+ * number on the right and keep the links plain capitals. Every corner here is square,
+ * on purpose. The current page is marked with a bar under its name rather than a
+ * filled pill.
+ */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-header__inner {
+  max-width: var(--page-max);
+  min-height: 88px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.app-header__logo {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.app-header__logo img {
+  height: 56px;
+  width: auto;
+}
+
+.app-header :focus-visible {
+  border-radius: 0;
+}
+
+/* Main links */
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.app-nav__link,
+.header-account__trigger {
+  padding: var(--space-2) 0 calc(var(--space-2) - 3px);
+  border-bottom: 3px solid transparent;
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-nav__link:hover,
+.header-account__trigger:hover {
+  border-bottom-color: var(--color-border-strong);
+}
+
+.app-nav__link[aria-current='page'],
+.header-account__trigger[aria-expanded='true'] {
+  border-bottom-color: var(--color-orange-dark);
+  color: var(--color-orange-dark);
+}
+
+/* Right hand side */
+.app-header__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-left: auto;
+}
+
+.header-restaurant {
+  display: grid;
+  justify-items: start;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+.header-restaurant__name {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.header-restaurant__phone {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.header-restaurant__none {
+  color: var(--color-text-muted);
+}
+
+.header-restaurant__change {
+  margin-top: 2px;
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.header-restaurant__name:hover,
+.header-restaurant__change:hover {
+  color: var(--color-orange-dark);
+}
+
+.header-restaurant__change:hover {
+  text-decoration: underline;
+}
+
+/* Sign in */
+.header-account {
+  position: relative;
+}
+
+.header-account__trigger {
+  background: none;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.header-account__panel {
+  position: absolute;
+  top: calc(100% + 18px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: var(--space-2);
+  width: 300px;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-orange-dark);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.header-account__panel[hidden] {
+  display: none;
+}
+
+.header-account__heading {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.header-account__rule {
+  margin: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Doubled up, because components.css loads later and would put the pill back. */
+.header-account .header-account__action {
+  justify-self: start;
+  border-radius: 0;
+}
+
+/* The bag */
+.header-bag {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 2px solid var(--color-text);
+  color: var(--color-text);
+}
+
+.header-bag:hover {
+  background: var(--color-surface-sunk);
+}
+
+.header-bag[aria-current='page'] {
+  border-color: var(--color-orange-dark);
+  color: var(--color-orange-dark);
+}
+
+.header-bag__icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+/* The dark orange, because this text is 12px and white on the brand orange is too faint. */
+.header-bag__count {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  background: var(--color-orange-dark);
+  color: var(--color-text-inverse);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+/* The links drop to a row of their own once they no longer fit beside everything else. */
+@media (max-width: 1060px) {
+  .app-header__inner {
+    min-height: 0;
+    flex-wrap: wrap;
+    column-gap: var(--space-5);
+    padding-top: var(--space-3);
+  }
+  /* Wider than the row by its padding, so the rule above the links runs edge to edge. */
+  .app-nav {
+    order: 3;
+    flex-basis: calc(100% + 2 * var(--space-4));
+    margin: var(--space-3) calc(-1 * var(--space-4)) 0;
+    padding: 0 var(--space-4);
+    border-top: 1px solid var(--color-border);
+    overflow-x: auto;
+  }
+  .app-nav__link {
+    padding-top: var(--space-3);
+  }
+}
+
+/* On a phone the restaurant shrinks to one line under the logo, without the phone. */
+@media (max-width: 640px) {
+  .app-header__inner {
+    row-gap: var(--space-2);
+  }
+  .app-header__logo img {
+    height: 38px;
+  }
+  .app-header__tools {
+    display: contents;
+  }
+  .header-account {
+    margin-left: auto;
+  }
+  .header-bag {
+    order: 2;
+  }
+  .header-restaurant {
+    order: 4;
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding-bottom: var(--space-2);
+  }
+  .header-restaurant__phone {
+    display: none;
+  }
+  .app-nav {
+    gap: var(--space-4);
+    scrollbar-width: none;
+  }
+  .app-nav__link,
+  .header-account__trigger {
+    font-size: var(--text-sm);
+  }
+  /* Lined up with the bag's right edge, so the menu stays on screen. */
+  .header-account__panel {
+    right: calc(-1 * (44px + var(--space-5)));
+    width: min(300px, calc(100vw - 2 * var(--space-4)));
+  }
+}

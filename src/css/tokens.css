@@ -99,5 +99,6 @@
 
   /* Layout */
   --page-max: 1180px;
-  --header-height: 68px;
+  /* The header's height on a wide screen. siteHeader.js keeps it current as it wraps. */
+  --header-height: 89px;
 }

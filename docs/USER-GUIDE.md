@@ -96,7 +96,7 @@ than giving up. The buttons under the box are questions guaranteed to work.
 
 ## The staff area
 
-Press **Staff**. The PIN is **1967**, shown as a hint under the field that asks for it
+Press **Sign in** at the top right, then **Staff sign in**. The PIN is **1967**, shown as a hint under the field that asks for it
 so nobody trying the program is locked out. It is not security and does not pretend
 to be.
 

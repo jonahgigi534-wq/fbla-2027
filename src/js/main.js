@@ -7,10 +7,10 @@ import { addRoute, currentPath, navigate, start } from './app/router.js';
 import { getState, subscribe } from './app/store.js';
 import { isUsingTemporaryStorage } from './app/storage.js';
 import { needsRestaurantFirst } from './app/restaurantGate.js';
-import { findLocation } from './data/locations.js';
-import { el, render } from './ui/dom.js';
+import { el } from './ui/dom.js';
 import { clearToasts } from './ui/components/toast.js';
 import { mountAssistant } from './ui/components/assistant.js';
+import { mountHeader, renderHeader } from './ui/components/siteHeader.js';
 import { renderHome } from './ui/screens/home.js';
 import { renderMenu } from './ui/screens/menu.js';
 import { renderLocations } from './ui/screens/locations.js';
@@ -25,7 +25,6 @@ import { renderHelp } from './ui/screens/help.js';
 import { renderManagerQueue } from './ui/screens/manager/queue.js';
 import { renderManagerInventory } from './ui/screens/manager/inventory.js';
 import { renderManagerReports } from './ui/screens/manager/reports.js';
-import { countItems } from './domain/cart.js';
 
 /** Screen name to the function that renders it. */
 const SCREENS = {
@@ -46,16 +45,6 @@ const SCREENS = {
   'not-found': renderNotFound,
 };
 
-/** Links shown in the header, in order. */
-const NAV_LINKS = [
-  { path: '/home', label: 'Home' },
-  { path: '/menu', label: 'Menu' },
-  { path: '/locations', label: 'Locations' },
-  { path: '/orders', label: 'Orders' },
-  { path: '/manager', label: 'Staff' },
-  { path: '/help', label: 'Help' },
-];
-
 addRoute('/home', 'home');
 addRoute('/menu', 'menu');
 addRoute('/locations', 'locations');
@@ -73,49 +62,11 @@ addRoute('/manager/inventory', 'manager-inventory');
 addRoute('/manager/reports', 'manager-reports');
 
 const main = document.querySelector('#main');
-const nav = document.querySelector('#app-nav');
-
-/**
- * Redraws the header navigation, marking the current screen.
- *
- * @returns {void}
- */
-function renderNav() {
-  const path = currentPath();
-  const location = findLocation(getState().locationId);
-  const cartCount = countItems(getState().cart);
-  render(nav, [
-    ...NAV_LINKS.map((link) =>
-      el('a', {
-        class: 'app-nav__link',
-        href: `#${link.path}`,
-        text: link.label,
-        'aria-current': path.startsWith(link.path) ? 'page' : null,
-      })
-    ),
-    el(
-      'a',
-      {
-        class: 'app-nav__link app-nav__cart',
-        href: '#/cart',
-        'aria-current': path.startsWith('/cart') ? 'page' : null,
-      },
-      [
-        'Order',
-        cartCount > 0 ? el('span', { class: 'app-nav__badge', text: String(cartCount) }) : null,
-      ]
-    ),
-    el('a', {
-      class: 'app-nav__location',
-      href: '#/locations',
-      title: 'Change restaurant',
-      text:
-        location && getState().hasChosenLocation
-          ? `Ordering from ${location.name}`
-          : 'Choose a restaurant',
-    }),
-  ]);
-}
+const header = document.querySelector('.app-header');
+const headerSlots = {
+  nav: document.querySelector('#app-nav'),
+  tools: document.querySelector('#app-header-tools'),
+};
 
 /** The screen currently on display, so a state change can redraw it in place. */
 let activeScreen = { name: 'home', params: {} };
@@ -140,7 +91,7 @@ function showScreen(name, params) {
   } else {
     (SCREENS[name] ?? renderNotFound)(main, params);
   }
-  renderNav();
+  renderHeader(headerSlots, currentPath());
   main.focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
@@ -156,16 +107,14 @@ function warnAboutTemporaryStorage() {
   if (!isUsingTemporaryStorage()) {
     return;
   }
-  document
-    .querySelector('.app-header')
-    .after(
-      el('div', { class: 'app-notice', role: 'status' }, [
-        el('div', { class: 'app-notice__inner' }, [
-          'This browser will not let the page save data, so your order history will be ',
-          'cleared when you close the tab. Everything else works normally.',
-        ]),
-      ])
-    );
+  header.after(
+    el('div', { class: 'app-notice', role: 'status' }, [
+      el('div', { class: 'app-notice__inner' }, [
+        'This browser will not let the page save data, so your order history will be ',
+        'cleared when you close the tab. Everything else works normally.',
+      ]),
+    ])
+  );
 }
 
 /*
@@ -191,6 +140,7 @@ start((name, params, path) => {
   showScreen(name, name === 'not-found' ? { ...params, path } : params);
 });
 
+mountHeader(header);
 warnAboutTemporaryStorage();
 mountAssistant();
 
