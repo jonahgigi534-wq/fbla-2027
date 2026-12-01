@@ -2251,6 +2251,7 @@ strawberry
 straws
 street
 streusel
+strict
 string
 stripped
 stripping

@@ -140,6 +140,82 @@ export function isWithinOneEdit(first, second) {
 }
 
 /**
+ * Words at the end of a menu name that say how much, not which dish.
+ *
+ * "Bayou Goo Pie Slice" and "Bayou Goo Pie Whole" are one dish to a customer, who
+ * asks about "the bayou goo pie" and means both.
+ */
+const SIZE_WORDS = new Set(['slice', 'whole', 'half']);
+
+/**
+ * Drops the size words from the end of a menu name.
+ *
+ * @param {string} name A menu item's name, for example "Bayou Goo Pie Slice".
+ * @returns {string} The dish, for example "Bayou Goo Pie".
+ */
+export function dishName(name) {
+  const words = String(name).trim().split(/\s+/);
+  while (words.length > 1 && SIZE_WORDS.has(words[words.length - 1].toLowerCase())) {
+    words.pop();
+  }
+  return words.join(' ');
+}
+
+/**
+ * Reports whether a word the customer typed stands for a word in a dish name.
+ *
+ * Allows a plural and, for longer words, one typo, the same tolerance the intents get.
+ *
+ * @param {string} typed A word from the question.
+ * @param {string} named A word from the dish name.
+ * @returns {boolean} True when they count as the same word.
+ */
+function isSameWord(typed, named) {
+  if (typed === named || typed === `${named}s`) {
+    return true;
+  }
+  return (
+    typed.length >= MIN_FUZZY_LENGTH &&
+    named.length >= MIN_FUZZY_LENGTH &&
+    isWithinOneEdit(typed, named)
+  );
+}
+
+/**
+ * Finds the menu items a question names, so an answer can be about that dish.
+ *
+ * Every word of the dish name has to be in the question. When several dishes match,
+ * the longest name wins, so "coffee cake" is not answered as "Coffee". Sizes of one
+ * dish all come back together.
+ *
+ * @param {object[]} items The catalog.
+ * @param {string} question Whatever the customer typed.
+ * @returns {object[]} The named items, or an empty array when no dish is named.
+ */
+export function findItemsNamed(items, question) {
+  const words = tokenize(question);
+  let named = [];
+  let longest = 0;
+
+  for (const item of items) {
+    const dishWords = tokenize(dishName(item.name));
+    if (dishWords.length === 0 || dishWords.length < longest) {
+      continue;
+    }
+    const isNamed = dishWords.every((dishWord) => words.some((word) => isSameWord(word, dishWord)));
+    if (!isNamed) {
+      continue;
+    }
+    if (dishWords.length > longest) {
+      named = [];
+      longest = dishWords.length;
+    }
+    named.push(item);
+  }
+  return named;
+}
+
+/**
  * Scores how well one intent answers a question.
  *
  * A whole phrase counts for more than a single keyword.
