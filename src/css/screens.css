@@ -391,15 +391,6 @@
   font-size: var(--text-sm);
 }
 
-/* Header extras */
-.app-nav__location {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  padding-left: var(--space-3);
-  border-left: 1px solid var(--color-border);
-  white-space: nowrap;
-}
-
 .app-notice {
   background: var(--color-warning-soft);
   border-bottom: 1px solid #e4cd9c;
@@ -615,27 +606,6 @@
   margin-top: var(--space-2);
   padding-top: var(--space-3);
   font-size: var(--text-lg);
-  font-weight: 700;
-}
-
-/* Cart badge in the header */
-.app-nav__cart {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.app-nav__badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-pill);
-  /* The dark orange, not the brand one: this text is 12px, and white on #d35c00
-     measures 3.96:1 against the 4.5:1 that small text needs. */
-  background: var(--color-orange-dark);
-  color: var(--color-text-inverse);
-  font-size: var(--text-xs);
   font-weight: 700;
 }
 

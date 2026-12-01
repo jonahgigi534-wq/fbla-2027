@@ -173,6 +173,7 @@ bacon
 bad
 badge
 badly
+bag
 bagel
 baked
 bakery
@@ -2531,6 +2532,7 @@ tres
 triangles
 tried
 tries
+trigger
 triple
 true
 trust
