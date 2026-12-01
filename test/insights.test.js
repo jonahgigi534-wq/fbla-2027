@@ -1,5 +1,5 @@
 /**
- * Tests for the generated report sentences.
+ * Tests for the generated report findings.
  *
  * These have to be true. A sentence that contradicts the table under it is worse
  * than no sentence at all, so the tests check the figures rather than the wording.
@@ -9,16 +9,33 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildInsights,
-  peakHourInsight,
+  busiestTimeInsight,
+  moverInsights,
   periodSummaryInsight,
   stockWarningInsight,
   topPerformerInsight,
 } from '../src/js/domain/insights.js';
 
-const rows = [
-  { key: 'pies', revenue: 4000, units: 40, orders: 20, changePercent: 12 },
-  { key: 'burgers', revenue: 1000, units: 10, orders: 8, changePercent: -5 },
-];
+/**
+ * Builds a compared row the way compareWithPreviousPeriod does.
+ *
+ * @param {string} key The row key.
+ * @param {number} revenue Revenue now, in cents.
+ * @param {number|null} before Revenue in the period before, or null for none.
+ * @param {number} [units] Items sold now.
+ * @returns {object} The row.
+ */
+function row(key, revenue, before, units = 10) {
+  return {
+    key,
+    revenue,
+    units,
+    orders: 5,
+    previous: before === null ? null : { key, revenue: before, units, orders: 5 },
+  };
+}
+
+const rows = [row('pies', 4000, 3571), row('burgers', 1000, 1053)];
 
 const stockFor = (item, overrides) => overrides[item.id] ?? item.stock;
 const catalog = [
@@ -27,36 +44,79 @@ const catalog = [
   { id: 'c', name: 'Apple Pie Slice', stock: 40 },
 ];
 
-test('names the biggest earner with its share and direction', () => {
-  const sentence = topPerformerInsight(rows, 5000, (key) => key);
+const grid = {
+  busiest: { name: 'Saturday', hour: 21, orders: 48, weeks: 4, perWeek: 12 },
+};
+
+test('names the biggest earner with its share and how its revenue moved', () => {
+  const sentence = topPerformerInsight(rows, (key) => key);
   assert.match(sentence, /pies/);
   assert.match(sentence, /80%/);
   assert.match(sentence, /up 12%/);
 });
 
-test('says plainly when there is no baseline to compare against', () => {
-  const sentence = topPerformerInsight(
-    [{ key: 'pies', revenue: 100, changePercent: null }],
-    100,
-    (key) => key
+test('the top earner is found whatever order the rows come in', () => {
+  const sentence = topPerformerInsight([...rows].reverse(), (key) => key);
+  assert.match(sentence, /^pies/);
+});
+
+test('the change quoted is revenue even when another measure is chosen', () => {
+  // Items sold doubled while revenue rose 12%. The sentence is about revenue, so it
+  // has to say 12%, which an earlier version got wrong by reading the table's measure.
+  const unitsRow = { ...row('pies', 4000, 3571, 20), changePercent: 100 };
+  const sentence = topPerformerInsight([unitsRow], (key) => key);
+  assert.match(sentence, /up 12%/);
+  assert.ok(!/100%/.test(sentence.replace('100% of the total', '')));
+});
+
+test('a share is of the rows themselves, not of a total with tax in it', () => {
+  // Two categories of menu sales adding to $50. Pies is 80% of that.
+  assert.match(
+    topPerformerInsight(rows, (key) => key),
+    /80% of the total/
   );
+});
+
+test('says plainly when there is no baseline to compare against', () => {
+  const sentence = topPerformerInsight([row('pies', 100, null)], (key) => key);
   assert.match(sentence, /nothing to compare/);
+});
+
+test('leaves the change out entirely when the comparison is switched off', () => {
+  const sentence = topPerformerInsight(rows, (key) => key, false);
+  assert.ok(!/period before|compare/.test(sentence));
 });
 
 test('says nothing at all when there are no rows', () => {
   assert.equal(
-    topPerformerInsight([], 0, (key) => key),
+    topPerformerInsight([], (key) => key),
     null
   );
 });
 
-test('names the busiest hour and its share', () => {
-  const sentence = peakHourInsight([
-    { key: '19:00', revenue: 700, orders: 10 },
-    { key: '08:00', revenue: 300, orders: 6 },
-  ]);
-  assert.match(sentence, /19:00/);
-  assert.match(sentence, /70%/);
+test('names the biggest climb and the biggest drop', () => {
+  const { climb, drop } = moverInsights(
+    [row('pies', 4000, 2000), row('burgers', 1000, 2000), row('coffee', 1500, 1500)],
+    (key) => key
+  );
+  assert.match(climb, /^pies, up 100%/);
+  assert.match(drop, /^burgers, down 50%/);
+});
+
+test('a row too small to matter is not named as a mover', () => {
+  // Coffee doubled from almost nothing. A percentage on a base that small means little.
+  const { climb } = moverInsights([row('pies', 9000, 10000), row('coffee', 100, 50)], (key) => key);
+  assert.equal(climb, null);
+});
+
+test('names the busiest hour of the week and its average', () => {
+  const sentence = busiestTimeInsight(grid);
+  assert.match(sentence, /Saturdays from 9 pm/);
+  assert.match(sentence, /48 orders across 4 Saturdays, about 12 each time/);
+});
+
+test('stays quiet about the busiest time when there were no orders', () => {
+  assert.equal(busiestTimeInsight({ busiest: null }), null);
 });
 
 test('summarises a period against the one before it', () => {
@@ -101,17 +161,21 @@ test('stays quiet when nothing needs restocking', () => {
   assert.equal(stockWarningInsight(catalog, {}, stockFor), null);
 });
 
-test('collecting insights drops the ones with nothing to say', () => {
-  const sentences = buildInsights({
+test('collecting findings labels each one and drops the ones with nothing to say', () => {
+  const findings = buildInsights({
     rows,
     current: { orders: 28, revenue: 5000, averageOrder: 178 },
     previous: { orders: 20, revenue: 4000, averageOrder: 200 },
-    hourRows: [{ key: '19:00', revenue: 5000, orders: 28 }],
+    grid,
     labelFor: (key) => key,
     catalog,
     stockOverrides: {},
     stockFor,
   });
-  assert.equal(sentences.length, 3);
-  assert.ok(sentences.every((sentence) => typeof sentence === 'string'));
+  assert.deepEqual(
+    findings.map((finding) => finding.id),
+    ['overall', 'top', 'climb', 'drop', 'busiest']
+  );
+  assert.equal(findings[0].tone, 'up');
+  assert.ok(findings.every((finding) => finding.label && finding.text));
 });

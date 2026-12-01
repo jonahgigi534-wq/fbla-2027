@@ -7,7 +7,7 @@ are earned in the room rather than in the code.
 
 **Comments, naming, and formatting**
 
-- Every function has a documentation block, private helpers included. 450 of 450,
+- Every function has a documentation block, private helpers included. 526 of 526,
   checked by
   `npm run check`, not by inspection.
 - Every file opens with a short block saying what it is for, and why where that
@@ -26,9 +26,9 @@ are earned in the room rather than in the code.
 - That rule is why the whole suite runs with no browser at all.
 - No file over 400 lines and no function over its ceiling, also checked. A function
   in domain or app may run to 80 lines, one in ui to 130, because a view builder is a
-  declarative tree rather than branching logic. The reports screen reached 496 during
-  development and was split into `reports.js`, `reportControls.js`, `reportTable.js`,
-  and `reportView.js`.
+  declarative tree rather than branching logic. The reports screen reached 496 lines during
+  development and is now split into `reports.js`, `reportControls.js`, `reportKpis.js`,
+  `reportTable.js`, `reportExport.js`, and `reportView.js`.
 
 ## User Experience, 25 points
 
@@ -81,12 +81,28 @@ are earned in the room rather than in the code.
 
 **A presentable report the user can customize and analyze**
 
-- Sign in → Staff sign in → Reports. Customizing is a date range with presets, filters for restaurant
-  and order type, seven groupings, four measures, and sortable columns.
-- Analyzing is the preceding period of equal length shown beside every figure, a
-  percentage change on every row, and generated sentences naming what moved.
-- Exports to CSV, with an on-screen fallback when a browser blocks the download.
-  Prints through a stylesheet that strips the navigation.
+- Sign in → Staff sign in → Reports. The page reads top to bottom: four headline
+  figures, a day by day trend, findings beside a weekday by hour heat grid, and a
+  ranked breakdown table.
+- **Customize:** a date range with presets, filters for restaurant and order type, a
+  switch for the comparison, seven groupings chosen on the table itself, four
+  measures chosen by pressing a headline figure, sortable columns, a row search, and
+  Top 10 or all rows.
+- **Analyze:** each headline figure shows its change and a sparkline. The trend lays
+  the period before under this one, day for day, and reads out any day by hover or
+  arrow keys. Every row carries its share of the total and its change. The findings
+  name the period's movement, the top earner, the biggest climb and drop, the busiest
+  hour of the week, and what needs restocking. The heat grid averages per week, so a
+  weekday is not busier just for coming round once more.
+- **Error free:** report dates are local, not UTC, so evening orders count on the day
+  they were placed. A change is only shown when the history covers the whole earlier
+  period. Shares are of the rows' own total, never of a total that holds tax. The
+  table explains in footnotes why category revenue and order counts differ from the
+  headline figures. All of this is pinned in `test/reports.test.js`,
+  `test/reportSeries.test.js`, `test/insights.test.js`, and `test/chartMath.test.js`.
+- Exports every row to CSV with its share and change, with an on-screen fallback when
+  a browser blocks the download. Prints through a stylesheet that drops the controls
+  and keeps the figures, the charts, and the table.
 - The customer has a report of their own under **Your spending**.
 
 **Data storage**

@@ -7,6 +7,7 @@
  */
 
 import { CANCELED } from './orders.js';
+import { addDays, daysInRange, localDateKey, weekStart } from './localDates.js';
 
 /** Every way the rows can be grouped, with the label the dropdown shows. */
 export const GROUP_BY_OPTIONS = [
@@ -27,14 +28,17 @@ export const METRIC_OPTIONS = [
   { id: 'averageOrder', label: 'Average order value', isMoney: true },
 ];
 
+/** Groupings whose rows are stretches of time, which read best in time order. */
+export const TIME_GROUPINGS = ['day', 'week', 'hour'];
+
 /**
- * Reads the calendar date out of an order.
+ * Reads the local calendar date an order was placed on.
  *
  * @param {object} order An order.
  * @returns {string} An ISO date such as '2026-08-14'.
  */
-function orderDate(order) {
-  return order.placedAt.slice(0, 10);
+export function orderDate(order) {
+  return localDateKey(order.placedAt);
 }
 
 /**
@@ -82,9 +86,7 @@ function groupKeyFor(groupBy, order, line) {
     return orderDate(order);
   }
   if (groupBy === 'week') {
-    const date = new Date(order.placedAt);
-    date.setDate(date.getDate() - date.getDay());
-    return `Week of ${date.toISOString().slice(0, 10)}`;
+    return weekStart(orderDate(order));
   }
   if (groupBy === 'hour') {
     return String(new Date(order.placedAt).getHours()).padStart(2, '0') + ':00';
@@ -181,15 +183,21 @@ export function buildReport(orders, options) {
 }
 
 /**
- * Sorts report rows by one measure.
+ * Sorts report rows by one measure, or by their key.
+ *
+ * Sorting by key puts days, weeks, and hours in time order, since their keys are
+ * written so that text order is time order.
  *
  * @param {object[]} rows Rows from buildReport.
- * @param {string} metric One of the METRIC_OPTIONS ids.
+ * @param {string} metric One of the METRIC_OPTIONS ids, or 'key'.
  * @param {string} [direction] 'desc' by default, or 'asc'.
  * @returns {object[]} A new, sorted array.
  */
 export function sortRows(rows, metric, direction = 'desc') {
   const factor = direction === 'asc' ? 1 : -1;
+  if (metric === 'key') {
+    return [...rows].sort((a, b) => factor * a.key.localeCompare(b.key));
+  }
   return [...rows].sort((a, b) => factor * (a[metric] - b[metric]) || a.key.localeCompare(b.key));
 }
 
@@ -203,19 +211,8 @@ export function sortRows(rows, metric, direction = 'desc') {
  * @returns {{startDate: string, endDate: string}} The preceding range.
  */
 export function previousPeriod(startDate, endDate) {
-  const start = new Date(`${startDate}T00:00:00`);
-  const end = new Date(`${endDate}T00:00:00`);
-  const days = Math.round((end - start) / 86400000) + 1;
-
-  const previousEnd = new Date(start);
-  previousEnd.setDate(previousEnd.getDate() - 1);
-  const previousStart = new Date(previousEnd);
-  previousStart.setDate(previousStart.getDate() - (days - 1));
-
-  return {
-    startDate: previousStart.toISOString().slice(0, 10),
-    endDate: previousEnd.toISOString().slice(0, 10),
-  };
+  const days = daysInRange(startDate, endDate);
+  return { startDate: addDays(startDate, -days), endDate: addDays(startDate, -1) };
 }
 
 /**
@@ -261,6 +258,12 @@ export function coversPeriod(orders, startDate) {
 /**
  * Builds the report with the preceding period alongside it.
  *
+ * Each row carries the whole of its previous row, not just the chosen measure, so
+ * anything that talks about revenue can read the revenue change even while the
+ * table is showing items sold. It also carries its share of the rows' own total for
+ * the chosen measure. For category and item rows that total is menu sales, so a
+ * share is never measured against a figure that includes tax and delivery.
+ *
  * @param {object[]} orders Every order.
  * @param {object} options The same options buildReport takes.
  * @returns {{current: object, previous: object, rows: object[], range: object,
@@ -275,16 +278,45 @@ export function compareWithPreviousPeriod(orders, options) {
 
   const previousByKey = new Map(previous.rows.map((row) => [row.key, row]));
   const metric = options.metric ?? 'revenue';
+  // Averages do not add up across rows, so a share of average order value would be
+  // meaningless. Shares stay on revenue for that measure.
+  const shareMetric = metric === 'averageOrder' ? 'revenue' : metric;
+  const metricTotal = current.rows.reduce((sum, row) => sum + row[shareMetric], 0);
 
   const rows = current.rows.map((row) => {
-    const before = previousByKey.get(row.key);
+    const before = previousByKey.get(row.key) ?? null;
     const previousValue = before ? before[metric] : 0;
     return {
       ...row,
+      previous: before,
       previousValue,
+      share: metricTotal === 0 ? 0 : Math.round((row[shareMetric] / metricTotal) * 1000) / 10,
       changePercent: isPreviousComplete ? percentChange(row[metric], previousValue) : null,
     };
   });
 
   return { current, previous, rows, range, isPreviousComplete };
+}
+
+/**
+ * Adds up the rows for the table's totals line.
+ *
+ * Revenue and items add straight down. Orders do not, because one order with a pie
+ * and a burger sits in two category rows, so the order count is the number of
+ * distinct orders, taken from the report itself.
+ *
+ * @param {object[]} rows Rows from buildReport.
+ * @param {object} totals The report's own totals.
+ * @returns {{revenue: number, units: number, orders: number, averageOrder: number}}
+ *   The figures for the totals line.
+ */
+export function rowTotals(rows, totals) {
+  const revenue = rows.reduce((sum, row) => sum + row.revenue, 0);
+  const units = rows.reduce((sum, row) => sum + row.units, 0);
+  return {
+    revenue,
+    units,
+    orders: totals.orders,
+    averageOrder: totals.orders === 0 ? 0 : Math.round(revenue / totals.orders),
+  };
 }

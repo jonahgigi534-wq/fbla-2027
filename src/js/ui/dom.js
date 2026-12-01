@@ -97,3 +97,45 @@ export function banner(tone, title, body) {
     [el('div', {}, [el('div', { class: 'banner__title', text: title }), el('div', { text: body })])]
   );
 }
+
+/** The SVG namespace, which createElement does not know about. */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/**
+ * Creates an SVG element with attributes and children.
+ *
+ * @param {string} tag SVG tag name, such as 'path'.
+ * @param {object} [attributes] Attributes to set. Null and undefined values are skipped.
+ * @param {Array<Node|string>} [children] Child nodes, or text for a title or text node.
+ * @returns {SVGElement} The element.
+ */
+export function svgEl(tag, attributes = {}, children = []) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (value !== null && value !== undefined) {
+      node.setAttribute(key, String(value));
+    }
+  }
+  for (const child of children) {
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+/**
+ * Runs a redraw and puts keyboard focus back where it was.
+ *
+ * Redrawing replaces the elements, which would otherwise drop focus to the top of the
+ * page after every press. Elements that should keep focus carry a data-focus-key, and
+ * the new element with the same key is focused afterwards.
+ *
+ * @param {Function} redraw Rebuilds part of the page.
+ * @returns {void}
+ */
+export function keepFocus(redraw) {
+  const key = document.activeElement?.getAttribute?.('data-focus-key');
+  redraw();
+  if (key) {
+    document.querySelector(`[data-focus-key="${key}"]`)?.focus({ preventScroll: true });
+  }
+}

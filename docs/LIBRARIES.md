@@ -10,17 +10,17 @@ the browser was written for this project or is a standard browser feature.
 
 That is a deliberate choice rather than a boast. The competition provides no
 electricity and warns that venue wifi may be unreliable, so anything fetched from a
-content delivery network is a risk with no upside. Hand writing a bar chart as SVG
+content delivery network is a risk with no upside. Hand writing a line chart as SVG
 took an afternoon; a chart library that fails to load takes the whole demonstration.
 
 Things that would normally be a dependency, and what replaced them:
 
 | Usually a library      | What this uses instead                                 |
 | ---------------------- | ------------------------------------------------------ |
-| A UI framework         | `src/js/ui/dom.js`, 99 lines                           |
+| A UI framework         | `src/js/ui/dom.js`, 141 lines                          |
 | A router               | `src/js/app/router.js`, hash based                     |
 | A state store          | `src/js/app/store.js`, one object and a subscribe list |
-| A charting library     | `src/js/ui/components/barChart.js`, SVG rectangles     |
+| A charting library     | `src/js/ui/components/trendChart.js`, plain SVG          |
 | A CSV writer           | `src/js/domain/csv.js`                                 |
 | A fuzzy search library | `src/js/domain/assistant.js`, bounded edit distance    |
 | A test framework       | Node's built in `node --test`                          |

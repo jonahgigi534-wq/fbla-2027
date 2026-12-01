@@ -159,6 +159,7 @@ automatically
 available
 avatar
 average
+averages
 avocado
 away
 awesome
@@ -225,6 +226,7 @@ better
 between
 beyond
 big
+biggest
 birthday
 biscuits
 bits
@@ -312,6 +314,8 @@ bundled
 bundler
 burger
 burgers
+busier
+busiest
 business
 busy
 but
@@ -373,6 +377,7 @@ caught
 cauliflower
 cause
 ceiling
+cell
 cent
 center
 centre
@@ -387,6 +392,7 @@ characters
 charged
 charset
 chart
+charted
 charting
 charts
 chat
@@ -457,6 +463,7 @@ clicked
 clicking
 clicks
 client
+climb
 clock
 close
 closed
@@ -504,6 +511,7 @@ compare
 compared
 compares
 comparewithpreviousperiod
+comparison
 competition
 complete
 computer
@@ -633,6 +641,7 @@ day
 days
 dead
 deal
+dec
 decade
 decaf
 decide
@@ -731,6 +740,7 @@ distance
 distributed
 distrust
 disturb
+divided
 divider
 docs
 doctor
@@ -778,6 +788,7 @@ each
 earlier
 earliest
 earned
+earner
 easily
 easy
 eat
@@ -859,6 +870,7 @@ expiry
 explain
 explained
 explaining
+explains
 explorer
 exploring
 export
@@ -927,6 +939,7 @@ filters
 final
 find
 finding
+findings
 fine
 finely
 fingers
@@ -966,7 +979,9 @@ fonts
 food
 foodplaceholder
 footer
+footnotes
 for
+force
 forever
 forks
 form
@@ -1067,6 +1082,7 @@ greens
 greeting
 greyed
 greys
+grid
 griddle
 griddled
 grilled
@@ -1120,6 +1136,7 @@ headings
 headless
 headline
 heaping
+heat
 heated
 height
 held
@@ -1162,6 +1179,7 @@ hours
 house
 houseofpies
 houston
+hover
 how
 however
 href
@@ -1310,6 +1328,7 @@ know
 knowing
 knowledge
 knows
+kpi
 lab
 label
 labeled
@@ -1331,6 +1350,7 @@ latte
 layer
 layers
 layout
+lays
 lead
 leaf
 league
@@ -1537,6 +1557,7 @@ mostly
 mousse
 move
 moved
+movement
 moves
 moving
 mozzarella
@@ -1598,6 +1619,7 @@ notice
 noticed
 notices
 notification
+nov
 now
 nudge
 number
@@ -1794,6 +1816,7 @@ platters
 play
 please
 plenty
+plot
 plotheight
 plugged
 plus
@@ -1833,6 +1856,7 @@ presenting
 preserves
 presets
 press
+pressed
 pressing
 pretend
 prettier
@@ -1902,6 +1926,7 @@ questions
 queue
 quick
 quickly
+quiet
 quietly
 quote
 quoted
@@ -1912,9 +1937,12 @@ raise
 raisin
 raising
 raisins
+ramp
 rancheros
 range
 ranges
+rank
+ranked
 ranking
 rare
 rather
@@ -2018,6 +2046,8 @@ rest
 restates
 restaurant
 restaurants
+restock
+restocking
 restores
 result
 results
@@ -2138,6 +2168,7 @@ seed
 seen
 sees
 segment
+segmented
 selection
 seller
 sells
@@ -2176,6 +2207,7 @@ shape
 shapes
 share
 shared
+shares
 shavings
 sheet
 shelf
@@ -2249,6 +2281,7 @@ sooner
 sorbitol
 sort
 sortable
+sorted
 sortrows
 sorts
 sounds
@@ -2262,6 +2295,7 @@ soy
 space
 spaces
 spaghetti
+sparkline
 sparkling
 speaker
 speakers
@@ -2287,6 +2321,7 @@ spring
 sprinkles
 sprite
 square
+squares
 src
 stack
 staff
@@ -2352,6 +2387,7 @@ student
 stuffed
 style
 stylesheet
+sub
 submit
 submitted
 subscribe
@@ -2407,6 +2443,7 @@ tablet
 tabs
 taco
 tacos
+tag
 tagged
 tags
 take
@@ -2482,6 +2519,7 @@ through
 throughout
 thrown
 thursday
+tick
 ticket
 tie
 tile
@@ -2540,6 +2578,7 @@ tray
 trays
 treats
 tree
+trend
 tres
 triangles
 tried
@@ -2553,6 +2592,7 @@ truth
 try
 trying
 tsunekawa
+tue
 tuesday
 tuna
 turkey
@@ -2608,6 +2648,7 @@ uses
 using
 usual
 usually
+utc
 utensils
 valid
 validate
@@ -2672,6 +2713,7 @@ website
 webster
 wednesday
 week
+weekday
 weekends
 weight
 weighting
@@ -2744,6 +2786,7 @@ you
 your
 yours
 yourself
+yyyy
 zero
 zing
 zip
