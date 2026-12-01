@@ -71,29 +71,59 @@ const headerSlots = {
 /** The screen currently on display, so a state change can redraw it in place. */
 let activeScreen = { name: 'home', params: {} };
 
+/** What was last drawn: a screen name, or 'gate' when the restaurant was asked for. */
+let lastDrawn = null;
+
 /**
- * Draws one screen into the main element and moves focus to it.
- *
- * Focus moves to the new content, so a keyboard user does not have to tab through the
- * header again.
+ * Draws a screen, or the restaurant question in its place when one is needed first.
  *
  * @param {string} name Screen name from the route table.
  * @param {object} params Route parameters.
- * @returns {void}
+ * @returns {string} The screen name, or 'gate' when the restaurant question was drawn.
  */
-function showScreen(name, params) {
-  activeScreen = { name, params };
-  clearToasts();
+function drawScreen(name, params) {
   if (needsRestaurantFirst(name, getState())) {
     // The address stays where the customer was going. Picking a restaurant changes the
     // state, the screen is drawn again, and this time it is the one they asked for.
     renderLocations(main, { isAskingFirst: true });
-  } else {
-    (SCREENS[name] ?? renderNotFound)(main, params);
+    return 'gate';
   }
+  (SCREENS[name] ?? renderNotFound)(main, params);
+  return name;
+}
+
+/**
+ * Draws one screen into the main element.
+ *
+ * Arriving on a screen moves focus to the new content and back to the top, so a
+ * keyboard user does not have to tab through the header again. A redraw after the
+ * state changes, such as adding an item from the menu grid, keeps the place on the
+ * page instead, and puts focus back on the control that was pressed if it is still
+ * there.
+ *
+ * @param {string} name Screen name from the route table.
+ * @param {object} params Route parameters.
+ * @param {boolean} [isRedraw] True when only the state changed, not the address.
+ * @returns {void}
+ */
+function showScreen(name, params, isRedraw = false) {
+  activeScreen = { name, params };
+  if (!isRedraw) {
+    clearToasts();
+  }
+  const focusKey = isRedraw ? document.activeElement?.dataset?.focusKey : undefined;
+  const drawn = drawScreen(name, params);
+  const isNewScreen = !isRedraw || drawn !== lastDrawn;
+  lastDrawn = drawn;
   renderHeader(headerSlots, currentPath());
-  main.focus({ preventScroll: true });
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  if (isNewScreen) {
+    main.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  } else if (focusKey) {
+    main
+      .querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)
+      ?.focus({ preventScroll: true });
+  }
 }
 
 /**
@@ -133,7 +163,7 @@ document.querySelector('.skip-link')?.addEventListener('click', (event) => {
 });
 
 subscribe(() => {
-  showScreen(activeScreen.name, activeScreen.params);
+  showScreen(activeScreen.name, activeScreen.params, true);
 });
 
 start((name, params, path) => {

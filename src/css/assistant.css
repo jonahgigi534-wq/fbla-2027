@@ -265,12 +265,8 @@
   margin-top: var(--space-3);
 }
 
-.chat__items .card__media {
+.chat__items .item-card__media {
   aspect-ratio: 5 / 2;
-}
-
-.chat__items .item-card__description {
-  display: none;
 }
 
 .chat__links {

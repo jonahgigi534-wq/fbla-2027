@@ -291,37 +291,6 @@
   margin-top: var(--space-1);
 }
 
-/* Item cards */
-.item-card__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.item-card__name {
-  font-size: var(--text-base);
-}
-.item-card__description {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  margin: var(--space-2) 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.item-card__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-.item-card--sold-out .card__media {
-  opacity: 0.45;
-}
-.item-card--sold-out .item-card__name {
-  color: var(--color-text-muted);
-}
-
 /* Menu controls */
 .menu-controls {
   display: grid;

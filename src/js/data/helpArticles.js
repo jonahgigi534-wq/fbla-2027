@@ -11,14 +11,14 @@ export const HELP_ARTICLES = [
     group: 'Ordering',
     title: 'How to place an order',
     keywords: ['order', 'start', 'buy', 'checkout', 'begin', 'tip'],
-    body: 'Pick a restaurant first, since hours and delivery areas differ between the six. The site asks the first time you open the menu, and the map shows where each one is. Open the menu, tap an item, choose a quantity, and add it. When you are ready, open your order from the header, choose pickup, delivery, or dine in, then go to checkout. You will be asked for a name, a phone number, an email for the receipt, and a collection time. The order summary beside the form is where you add a tip if you want one, and the total updates as you choose.',
+    body: 'Pick a restaurant first, since hours and delivery areas differ between the six. The site asks the first time you open the menu, and the map shows where each one is. Open the menu and press Add on anything you want, or open an item to choose a quantity and leave a note. When you are ready, open your order from the header, choose pickup, delivery, or dine in, then go to checkout. You will be asked for a name, a phone number, an email for the receipt, and a collection time. The order summary beside the form is where you add a tip if you want one, and the total updates as you choose.',
   },
   {
     id: 'find-something',
     group: 'Ordering',
     title: 'Finding something on a menu of 426 items',
     keywords: ['search', 'filter', 'find', 'vegetarian', 'vegan', 'sort', 'browse'],
-    body: 'The search box matches item names first and ingredients second, so searching pecan puts the pecan pies above a burger that happens to mention pecans. The section tabs narrow to Food, Bakery, Drinks, A la Carte, or Catering, and the chips below filter to vegetarian, vegan, sugar free, seasonal, or only what is available today. Sort by best match, price, or name.',
+    body: 'The strip under the header lists every category, and the magnifying glass at its start opens search, with a few suggested searches and every category before you type. Search matches item names first and ingredients second, so searching pecan puts the pecan pies above a burger that happens to mention pecans. The filters above the items narrow to vegetarian, vegan, sugar free, seasonal, or only what is available today. Sort by best match, price, or name. Add on any tile puts one in your order straight away.',
   },
   {
     id: 'spending-limit',
