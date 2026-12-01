@@ -13,10 +13,10 @@ whole quality gate runs on a machine that has never seen `npm install`.
 
 |                                  |                          |
 | -------------------------------- | ------------------------ |
-| Tests                            | 365, all passing         |
+| Tests                            | 375, all passing         |
 | Line coverage, of what is tested | 97%                      |
 | Branch coverage, of the same     | 94%                      |
-| Functions documented             | 442 of 442               |
+| Functions documented             | 450 of 450               |
 | Files over the 400 line ceiling  | none                     |
 | Misspelled words on screen       | none, across 15,000 plus |
 

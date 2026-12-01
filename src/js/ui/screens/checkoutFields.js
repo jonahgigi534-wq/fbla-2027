@@ -15,6 +15,7 @@ import {
   validateStreet,
   validateZip,
 } from '../../domain/validation.js';
+import { formatCardNumber, formatPhone } from '../../domain/inputFormat.js';
 
 /**
  * Builds every field the checkout form needs.
@@ -40,6 +41,7 @@ export function buildCheckoutFields({ location, isDelivery }) {
       placeholder: '(713) 528-3816',
       hint: 'We call this number if there is a question about your order.',
       autocomplete: 'tel',
+      format: formatPhone,
     }),
     email: formField({
       id: 'co-email',
@@ -74,6 +76,9 @@ export function buildCheckoutFields({ location, isDelivery }) {
     validate: validateCardNumber,
     placeholder: '4111 1111 1111 1111',
     hint: 'Your card is not charged here, and only the last four digits are saved.',
+    autocomplete: 'cc-number',
+    inputmode: 'numeric',
+    format: formatCardNumber,
   });
   fields.expiry = formField({
     id: 'co-expiry',
