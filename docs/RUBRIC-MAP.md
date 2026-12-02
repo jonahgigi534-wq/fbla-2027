@@ -7,7 +7,7 @@ are earned in the room rather than in the code.
 
 **Comments, naming, and formatting**
 
-- Every function has a documentation block, private helpers included. 505 of 505,
+- Every function has a documentation block, private helpers included. 508 of 508,
   checked by
   `npm run check`, not by inspection.
 - Every file opens with a short block saying what it is for, and why where that
@@ -99,7 +99,8 @@ are earned in the room rather than in the code.
 - Exports every row to CSV with its share and change, with an on-screen fallback when
   a browser blocks the download. Prints through a stylesheet that drops the controls
   and keeps the figures, the charts, and the table.
-- The customer has a report of their own under **Your spending**.
+- The customer has a report of their own: **See your spending**, under Recent orders at
+  the bottom of the cart.
 
 **Data storage**
 

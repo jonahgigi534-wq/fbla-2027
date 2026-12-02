@@ -182,7 +182,7 @@ function intent(id) {
   return INTENTS.find((candidate) => candidate.id === id);
 }
 
-test('the order question sees the same orders the Orders screen lists', () => {
+test('the order question sees the same orders the cart lists', () => {
   const orders = [
     {
       orderNumber: 7,

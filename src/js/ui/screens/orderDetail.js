@@ -267,6 +267,15 @@ function manageCard(order) {
         ),
         el(
           'button',
+          {
+            class: 'button button--secondary button--block',
+            type: 'button',
+            onClick: () => navigate('/cart'),
+          },
+          'See your other orders'
+        ),
+        el(
+          'button',
           { class: 'button button--block', type: 'button', onClick: () => navigate('/menu') },
           'Back to the menu'
         ),
@@ -295,7 +304,7 @@ export function renderOrderDetail(container, params) {
         icon: '\u{1F9FE}',
         title: 'We could not find that order',
         body: 'Order numbers are kept on this device only, so an order placed elsewhere will not appear here.',
-        action: { label: 'See your orders', onClick: () => navigate('/orders') },
+        action: { label: 'See your orders', onClick: () => navigate('/cart') },
       })
     );
     return;

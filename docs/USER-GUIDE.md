@@ -64,6 +64,9 @@ the last four digits reach the saved order so a receipt can identify the card.
 
 ## After ordering
 
+**Find it again.** Recent orders, at the bottom of the cart, lists every order placed on
+this device, even when the cart is empty. Press the bag at the top right to get there.
+
 **Follow it.** Orders move through Received, Baking, Ready, and Complete.
 
 **Change or cancel it.** While an order is still Received you can change any
@@ -72,7 +75,7 @@ the ingredients are committed whatever anyone decides. Canceling puts the stock 
 
 **Print a receipt.** The print view strips the navigation and buttons out.
 
-**Review your spending.** The Your spending screen totals what you have spent over 30,
+**Review your spending.** Press **See your spending** under the list. It totals what you have spent over 30,
 90, or 365 days and names what you order most, with a button to order it again.
 
 ## Asking the assistant
@@ -113,11 +116,11 @@ mark something sold out. The change takes effect on the customer side immediatel
 the item greys out on the menu, refuses to go into a cart, and starts offering
 substitutes.
 
-**Reports.** Choose a date range, filter by restaurant or order type, group seven
-ways, and measure four ways. Every column heading sorts by it.
-
-Above the table: four headline figures with the same figures from the period before,
-and sentences naming what actually moved. Below it: export to CSV, or print.
+**Reports.** Choose a date range and filter by restaurant or order type. Four headline
+figures show the change from the period before. Press one to measure the trend and the
+table by it. The trend draws each day against the period before, and reads out any day
+you point at. You can group the table seven ways, sort it by any column heading, and
+search it. Export to CSV and Print are at the top of the page.
 
 **Reset all data** returns everything to a fresh install and rebuilds the ninety days
 of history. Worth doing between demonstrations.

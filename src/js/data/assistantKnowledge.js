@@ -6,6 +6,7 @@
  */
 
 import { formatUSD } from '../domain/money.js';
+import { customerOrders } from '../domain/orders.js';
 import { DELIVERY_MINIMUM_CENTS, FREE_DELIVERY_THRESHOLD_CENTS } from '../domain/pricing.js';
 import { describeStatus } from '../domain/hours.js';
 import { DAY_NAMES, LOCATIONS } from './locations.js';
@@ -155,11 +156,11 @@ export const INTENTS = [
     phrases: ['my order', 'order status', 'track my', 'how long'],
     keywords: ['status', 'track', 'tracking', 'ready', 'waiting', 'progress'],
     answer: ({ orders }) => {
-      // The same orders the Orders screen lists, so the two never disagree.
-      const live = orders.filter((order) => !order.isSeeded || order.isDemoCustomer);
+      // The same orders the cart lists, so the two never disagree.
+      const live = customerOrders(orders);
       if (live.length === 0) {
         return reply(
-          'You have not placed an order yet in this session. Once you do, it shows up here and on the Orders screen with a live status.',
+          'You have not placed an order yet in this session. Once you do, it shows up here and at the bottom of your cart with a live status.',
           {
             links: [{ label: 'Browse the menu', path: '/menu' }],
           }

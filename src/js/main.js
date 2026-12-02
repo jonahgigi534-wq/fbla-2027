@@ -19,7 +19,6 @@ import { renderNotFound } from './ui/screens/notFound.js';
 import { renderCart } from './ui/screens/cart.js';
 import { renderCheckout } from './ui/screens/checkout.js';
 import { renderOrderDetail } from './ui/screens/orderDetail.js';
-import { renderMyOrders } from './ui/screens/myOrders.js';
 import { renderSpending } from './ui/screens/spending.js';
 import { renderHelp } from './ui/screens/help.js';
 import { renderManagerQueue } from './ui/screens/manager/queue.js';
@@ -36,7 +35,6 @@ const SCREENS = {
   cart: renderCart,
   checkout: renderCheckout,
   'order-detail': renderOrderDetail,
-  orders: renderMyOrders,
   spending: renderSpending,
   help: renderHelp,
   'manager-queue': renderManagerQueue,
@@ -52,7 +50,8 @@ addRoute('/menu/:categoryId', 'menu-category');
 addRoute('/item/:itemId', 'item');
 addRoute('/cart', 'cart');
 addRoute('/checkout', 'checkout');
-addRoute('/orders', 'orders');
+// Past orders are listed in the cart. The old address still works for a saved bookmark.
+addRoute('/orders', 'cart');
 addRoute('/spending', 'spending');
 addRoute('/help', 'help');
 addRoute('/order/:orderNumber', 'order-detail');
