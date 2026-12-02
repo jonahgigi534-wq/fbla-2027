@@ -26,8 +26,6 @@ import {
   dailySeries,
   hourLabel,
   trendSeries,
-  weekHourGrid,
-  weekdayCounts,
 } from '../src/js/domain/reportSeries.js';
 
 /**
@@ -114,43 +112,6 @@ test('the earlier line is only drawn when the history covers it', () => {
     'orders'
   );
   assert.equal(uncovered.previous, null);
-});
-
-test('a 30 day range holds five of some weekdays and four of others', () => {
-  // November 2026 starts on a Sunday, so Sunday, Monday, and Tuesday come round five times.
-  const counts = weekdayCounts('2026-11-01', '2026-11-30');
-  assert.deepEqual(counts, [5, 5, 4, 4, 4, 4, 4]);
-});
-
-test('the busiest cell is judged per week, so an extra Sunday does not win it', () => {
-  // Five Sundays with 2 orders each at 9 am: 10 orders, 2 a week.
-  // Four Saturdays with 3 orders each at 9 am: 12 orders, 3 a week.
-  const orders = [];
-  for (const day of [1, 8, 15, 22, 29]) {
-    orders.push(
-      placed(orders.length, [2026, 11, day, 9]),
-      placed(orders.length + 1, [2026, 11, day, 9])
-    );
-  }
-  for (const day of [7, 14, 21, 28]) {
-    for (let i = 0; i < 3; i += 1) {
-      orders.push(placed(orders.length, [2026, 11, day, 9]));
-    }
-  }
-  const grid = weekHourGrid(orders, { startDate: '2026-11-01', endDate: '2026-11-30' });
-  assert.equal(grid.busiest.name, 'Saturday');
-  assert.equal(grid.busiest.perWeek, 3);
-  // The findings sentence quotes this count. Leaving it off once printed "across
-  // undefined Saturdays".
-  assert.equal(grid.busiest.weeks, 4);
-  assert.deepEqual(grid.hours, [9]);
-  assert.equal(grid.rows[0].name, 'Monday');
-});
-
-test('an empty range gives an empty grid rather than failing', () => {
-  const grid = weekHourGrid([], { startDate: '2026-11-01', endDate: '2026-11-07' });
-  assert.deepEqual(grid.hours, []);
-  assert.equal(grid.busiest, null);
 });
 
 test('shares of average order value are shares of revenue, since averages do not add', () => {

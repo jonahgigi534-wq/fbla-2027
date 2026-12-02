@@ -5,7 +5,7 @@
  * across the top, burnt orange for whatever is being measured, Bebas Neue for every
  * figure a manager reads at a glance. Corners stay tight, the way a printed report's
  * would, and colour is spent only where it carries meaning: the measure in play, a
- * rise, a fall, a busy hour.
+ * rise, a fall.
  */
 
 .report {
@@ -566,140 +566,6 @@
   color: #cdbfb5;
 }
 
-/* Findings and the heat grid, side by side */
-
-.report-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: var(--space-5);
-  align-items: start;
-}
-.findings__list {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.finding {
-  padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--color-orange);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: var(--color-cream);
-}
-.finding__label {
-  display: block;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  color: var(--color-orange-dark);
-}
-.finding__text {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-.finding--up {
-  border-left-color: var(--color-success);
-}
-.finding--up .finding__label {
-  color: var(--color-success);
-}
-.finding--down {
-  border-left-color: var(--color-danger);
-}
-.finding--down .finding__label {
-  color: var(--color-danger);
-}
-.finding--alert {
-  border-left-color: var(--color-warning);
-  background: var(--color-warning-soft);
-}
-.finding--alert .finding__label {
-  color: var(--color-warning);
-}
-
-.heat__scroll {
-  overflow-x: auto;
-}
-.heat__table {
-  width: 100%;
-  min-width: 20rem;
-  border-collapse: separate;
-  border-spacing: 3px;
-  table-layout: fixed;
-}
-.heat__table:focus-visible {
-  outline: 2px solid var(--color-orange-dark);
-  outline-offset: 2px;
-}
-.heat__corner {
-  width: 2.5rem;
-}
-.heat__hour {
-  padding-bottom: var(--space-1);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-align: center;
-  white-space: nowrap;
-}
-.heat__day {
-  padding-right: var(--space-2);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-align: left;
-}
-.heat__cell {
-  height: 28px;
-  padding: 0;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--color-orange) var(--heat), var(--color-cream-dark));
-}
-.heat__cell.is-empty {
-  background: var(--color-surface-sunk);
-  opacity: 0.6;
-}
-.heat__cell.is-busiest {
-  outline: 2px solid var(--color-brown);
-  outline-offset: -2px;
-}
-.heat__cell.is-reading {
-  outline: 2px solid var(--color-orange-dark);
-  outline-offset: 1px;
-}
-.heat__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-2) var(--space-4);
-  margin-top: var(--space-3);
-}
-.heat__legend {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-.heat__ramp {
-  width: 72px;
-  height: 10px;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--color-cream-dark), var(--color-orange));
-}
-.heat__readout {
-  flex: 1 1 14rem;
-  min-height: 2.6em;
-  margin: 0;
-  font-size: var(--text-sm);
-}
-.heat__empty {
-  color: var(--color-text-muted);
-}
-
 /* Breakdown */
 
 .breakdown__toolbar {
@@ -888,9 +754,6 @@
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .report-pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 640px) {
@@ -943,10 +806,6 @@
   .trend__date:not(.trend__date--first):not(.trend__date--last):nth-child(odd) {
     display: none;
   }
-  /* Likewise every other hour. The cells keep their full names for screen readers. */
-  .heat__hour:nth-child(odd) {
-    color: transparent;
-  }
   .kpi:not(.is-picked) .kpi__tag {
     display: none;
   }
@@ -998,9 +857,6 @@
     box-shadow: none;
     border-color: #999999;
     break-inside: avoid;
-  }
-  .report-pair {
-    grid-template-columns: minmax(0, 1fr);
   }
   .breakdown__scroll {
     overflow: visible;

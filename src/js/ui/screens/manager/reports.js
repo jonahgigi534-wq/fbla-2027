@@ -1,9 +1,9 @@
 /**
  * Sales reports.
  *
- * Read top to bottom it answers four questions: how did the period go (the headline
- * figures), how did it move day to day (the trend), what stands out and when are we
- * busy (the findings and the heat grid), and what made it up (the breakdown).
+ * Read top to bottom it answers three questions: how did the period go (the headline
+ * figures), how did it move day to day (the trend), and what made it up (the
+ * breakdown).
  *
  * Everything on the page is worked out from the same filtered orders, so no two parts
  * of it can disagree. Every control redraws the whole report.
@@ -11,16 +11,11 @@
 
 import { el, keepFocus, render } from '../../dom.js';
 import { trendChart } from '../../components/trendChart.js';
-import { heatGrid } from '../../components/heatGrid.js';
 import { managerTabs, withManagerAccess } from './shell.js';
 import { getState } from '../../../app/store.js';
-import { ALL_ITEMS } from '../../../data/menu.js';
 import { compareWithPreviousPeriod } from '../../../domain/reports.js';
-import { trendSeries, weekHourGrid } from '../../../domain/reportSeries.js';
-import { buildInsights } from '../../../domain/insights.js';
-import { stockFor } from '../../../domain/inventory.js';
+import { trendSeries } from '../../../domain/reportSeries.js';
 import { isDateRangeUsable } from '../../../domain/orderRules.js';
-import { formatUSD } from '../../../domain/money.js';
 import { daysAgo, daysInRange } from '../../../domain/localDates.js';
 import { controls } from './reportControls.js';
 import { exportCsv } from './reportExport.js';
@@ -32,7 +27,6 @@ import {
   formatMetric,
   formatMetricShort,
   formatRange,
-  labelForKey,
   metricLabel,
   reportOptions,
   setMetric,
@@ -172,54 +166,6 @@ function trendCard(orders, options) {
 }
 
 /**
- * Builds the card of findings.
- *
- * @param {Array<{id: string, label: string, tone: string, text: string}>} findings
- *   From buildInsights.
- * @returns {HTMLElement} The card.
- */
-function findingsCard(findings) {
-  return el('section', { class: 'report-card findings', 'aria-labelledby': 'findings-title' }, [
-    el('header', { class: 'report-card__head' }, [
-      el('h2', { class: 'report-card__title', id: 'findings-title', text: 'What stands out' }),
-      el('p', {
-        class: 'report-card__sub',
-        text: 'Worked out from the same figures as the table, always in revenue.',
-      }),
-    ]),
-    el(
-      'ul',
-      { class: 'findings__list' },
-      findings.map((finding) =>
-        el('li', { class: `finding finding--${finding.tone}` }, [
-          el('span', { class: 'finding__label', text: finding.label }),
-          el('p', { class: 'finding__text', text: finding.text }),
-        ])
-      )
-    ),
-  ]);
-}
-
-/**
- * Builds the card holding the weekday by hour grid.
- *
- * @param {object} grid The result of weekHourGrid.
- * @returns {HTMLElement} The card.
- */
-function heatCard(grid) {
-  return el('section', { class: 'report-card heat-card', 'aria-labelledby': 'heat-title' }, [
-    el('header', { class: 'report-card__head' }, [
-      el('h2', { class: 'report-card__title', id: 'heat-title', text: 'When orders come in' }),
-      el('p', {
-        class: 'report-card__sub',
-        text: 'Orders in an average week, by weekday and hour. Darker is busier.',
-      }),
-    ]),
-    heatGrid({ grid, formatMoney: formatUSD }),
-  ]);
-}
-
-/**
  * Builds everything below the controls for usable dates.
  *
  * @param {object} state The app state.
@@ -229,20 +175,6 @@ function heatCard(grid) {
  */
 function reportBody(state, comparison, redraw) {
   const options = reportOptions();
-  const grid = weekHourGrid(state.orders, options);
-  const findings = buildInsights({
-    rows: comparison.rows,
-    current: comparison.current.totals,
-    previous: comparison.previous.totals,
-    grid,
-    labelFor: labelForKey,
-    catalog: ALL_ITEMS,
-    stockOverrides: state.stockOverrides,
-    stockFor,
-    isPreviousComplete: comparison.isPreviousComplete,
-    isComparing: view.isComparing,
-  });
-
   return [
     kpiStrip({
       comparison,
@@ -256,7 +188,6 @@ function reportBody(state, comparison, redraw) {
       },
     }),
     trendCard(state.orders, options),
-    el('div', { class: 'report-pair' }, [findingsCard(findings), heatCard(grid)]),
     breakdownCard(comparison, redraw),
   ];
 }

@@ -54,7 +54,10 @@ function dailyValues(orders, options, metric) {
  */
 function deltaLine(now, before, metric, isPreviousComplete) {
   if (!isPreviousComplete) {
-    return el('span', { class: 'kpi__delta kpi__delta--none', text: 'No earlier period on record' });
+    return el('span', {
+      class: 'kpi__delta kpi__delta--none',
+      text: 'No earlier period on record',
+    });
   }
   const change = percentChange(now, before);
   const was = el('span', { class: 'kpi__was', text: `vs ${formatMetric(before, metric)}` });
