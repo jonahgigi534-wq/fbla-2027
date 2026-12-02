@@ -258,11 +258,9 @@ export function coversPeriod(orders, startDate) {
 /**
  * Builds the report with the preceding period alongside it.
  *
- * Each row carries the whole of its previous row, not just the chosen measure, so
- * anything that talks about revenue can read the revenue change even while the
- * table is showing items sold. It also carries its share of the rows' own total for
- * the chosen measure. For category and item rows that total is menu sales, so a
- * share is never measured against a figure that includes tax and delivery.
+ * Each row carries its share of the rows' own total for the chosen measure. For
+ * category and item rows that total is menu sales, so a share is never measured
+ * against a figure that includes tax and delivery.
  *
  * @param {object[]} orders Every order.
  * @param {object} options The same options buildReport takes.
@@ -288,7 +286,6 @@ export function compareWithPreviousPeriod(orders, options) {
     const previousValue = before ? before[metric] : 0;
     return {
       ...row,
-      previous: before,
       previousValue,
       share: metricTotal === 0 ? 0 : Math.round((row[shareMetric] / metricTotal) * 1000) / 10,
       changePercent: isPreviousComplete ? percentChange(row[metric], previousValue) : null,

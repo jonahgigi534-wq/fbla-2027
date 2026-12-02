@@ -13,10 +13,10 @@ whole quality gate runs on a machine that has never seen `npm install`.
 
 |                                  |                          |
 | -------------------------------- | ------------------------ |
-| Tests                            | 401, all passing         |
+| Tests                            | 380, all passing         |
 | Line coverage, of what is tested | 97%                      |
 | Branch coverage, of the same     | 94%                      |
-| Functions documented             | 526 of 526               |
+| Functions documented             | 505 of 505               |
 | Files over the 400 line ceiling  | none                     |
 | Misspelled words on screen       | none, across 15,000 plus |
 
@@ -60,7 +60,6 @@ Every module in `src/js/domain/`, which is where the decisions live:
 | `orderRules` | Delivery areas, expired cards, unusable slots, backwards date ranges                                                                    |
 | `orders`     | The window in which an order can still be changed                                                                                       |
 | `reports`    | That canceled orders never count, and that periods compare like for like                                                                |
-| `insights`   | That the generated sentences match the figures under them                                                                               |
 | `assistant`  | 38 real phrasings, 8 of them misspelled, plus nonsense, and that it sees the same orders as the Orders screen                           |
 | `search`     | Ranking, and that word matching does not match inside words                                                                             |
 | `dietary`    | That graham cracker is not read as ham, and that cauliflower wings and hash browns stay vegetarian while chicken wings do not           |

@@ -42,7 +42,13 @@ test('points spread edge to edge, and a single point sits in the middle', () => 
 });
 
 test('a missing value breaks the line instead of dropping it to zero', () => {
-  assert.deepEqual(runsOf([5, null, 7, 8]), [[[0, 5]], [[2, 7], [3, 8]]]);
+  assert.deepEqual(runsOf([5, null, 7, 8]), [
+    [[0, 5]],
+    [
+      [2, 7],
+      [3, 8],
+    ],
+  ]);
   const path = linePath([5, null, 7, 8], 10);
   assert.equal(path.match(/M/g).length, 2);
   assert.ok(!path.includes(`,${CHART_HEIGHT}.0L`), 'no point should sit on the baseline');
