@@ -27,7 +27,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 export const NAV_LINKS = [
   { path: '/menu', label: 'Menu', prefixes: ['/menu', '/item'] },
   { path: '/locations', label: 'Order now', prefixes: ['/locations'] },
-  { path: '/orders', label: 'My orders', prefixes: ['/orders', '/order/', '/spending'] },
   { path: '/help', label: 'Help', prefixes: ['/help'] },
 ];
 
@@ -226,7 +225,7 @@ function accountMenu() {
       [
         el('p', { class: 'header-account__heading', text: 'Customers' }),
         el('p', {
-          text: 'No account needed. Orders you place are kept on this device under My orders.',
+          text: 'No account needed. Orders you place are kept on this device, at the bottom of your cart.',
         }),
         el('hr', { class: 'header-account__rule' }),
         ...staffSection(isStaff),

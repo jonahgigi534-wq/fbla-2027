@@ -12,6 +12,19 @@ export const ORDER_STATUSES = ['Received', 'Baking', 'Ready', 'Complete'];
 export const CANCELED = 'Canceled';
 
 /**
+ * Picks out the orders that belong to this customer.
+ *
+ * The saved list also holds ninety days of generated history for the reports. Only
+ * the orders placed here, plus the slice marked as this customer's, are theirs.
+ *
+ * @param {object[]} orders Every saved order, newest first.
+ * @returns {object[]} This customer's orders, in the same order.
+ */
+export function customerOrders(orders) {
+  return orders.filter((order) => !order.isSeeded || order.isDemoCustomer);
+}
+
+/**
  * Finds the next stage after the current one.
  *
  * @param {string} status The current status.

@@ -9,6 +9,7 @@ import { getState } from '../../app/store.js';
 import { navigate } from '../../app/router.js';
 import { findItem } from '../../data/menu.js';
 import { buildReport, sortRows } from '../../domain/reports.js';
+import { customerOrders } from '../../domain/orders.js';
 import { formatUSD } from '../../domain/money.js';
 import { daysAgo } from '../../domain/localDates.js';
 
@@ -103,10 +104,7 @@ export function renderSpending(container) {
    */
   function draw() {
     const state = getState();
-    // This customer's orders: the ones placed here, plus the slice of generated
-    // history marked as theirs so the screen has something to summarize on a
-    // fresh install.
-    const mine = state.orders.filter((order) => !order.isSeeded || order.isDemoCustomer);
+    const mine = customerOrders(state.orders);
 
     if (mine.length === 0) {
       render(
@@ -170,6 +168,18 @@ export function renderSpending(container) {
       el('section', { class: 'section' }, [
         el('div', { class: 'section__head' }, [el('h2', { text: 'What you order most' })]),
         favouritesTable(favorites),
+      ]),
+
+      el('div', { class: 'recent-orders__actions' }, [
+        el(
+          'button',
+          {
+            class: 'button button--secondary',
+            type: 'button',
+            onClick: () => navigate('/cart'),
+          },
+          'Back to your orders'
+        ),
       ]),
     ]);
   }

@@ -1,8 +1,10 @@
 /**
- * The cart: what has been chosen, what it costs, and what is standing in the way.
+ * The cart: what has been chosen, what it costs, and what is standing in the way,
+ * with the customer's past orders underneath.
  */
 
 import { el, banner, emptyState, render } from '../dom.js';
+import { recentOrders } from '../components/recentOrders.js';
 import { showResult } from '../components/toast.js';
 import { getState, ORDER_TYPES } from '../../app/store.js';
 import {
@@ -244,15 +246,15 @@ export function renderCart(container) {
   const state = getState();
 
   if (state.cart.length === 0) {
-    render(
-      container,
+    render(container, [
       emptyState({
         icon: '\u{1F6D2}',
         title: 'Your order is empty',
         body: 'Add something from the menu and it will show up here with the running total.',
         action: { label: 'Browse the menu', onClick: () => navigate('/menu') },
-      })
-    );
+      }),
+      recentOrders(),
+    ]);
     return;
   }
 
@@ -311,5 +313,7 @@ export function renderCart(container) {
         budgetPanel(state, totals),
       ]),
     ]),
+
+    recentOrders(),
   ]);
 }

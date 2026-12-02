@@ -13,9 +13,23 @@ import {
   ORDER_STATUSES,
   canCancel,
   canModify,
+  customerOrders,
   describeStatus,
   nextStatus,
 } from '../src/js/domain/orders.js';
+
+test('a customer sees the orders placed here and their own history, newest first', () => {
+  const orders = [
+    { orderNumber: 4 },
+    { orderNumber: 3, isSeeded: true, isDemoCustomer: false },
+    { orderNumber: 2, isSeeded: true, isDemoCustomer: true },
+  ];
+  assert.deepEqual(
+    customerOrders(orders).map((order) => order.orderNumber),
+    [4, 2]
+  );
+  assert.deepEqual(customerOrders([]), []);
+});
 
 test('statuses run in a fixed sequence', () => {
   assert.deepEqual(ORDER_STATUSES, ['Received', 'Baking', 'Ready', 'Complete']);

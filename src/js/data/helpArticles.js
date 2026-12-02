@@ -52,8 +52,8 @@ export const HELP_ARTICLES = [
     id: 'track-order',
     group: 'After ordering',
     title: 'Following an order',
-    keywords: ['track', 'status', 'ready', 'progress', 'where'],
-    body: 'Every order moves through Received, Baking, Ready, and Complete. The order screen shows where yours has got to, and the Orders screen lists everything placed on this device. You can reorder anything from there in one tap.',
+    keywords: ['track', 'status', 'ready', 'progress', 'where', 'history', 'past', 'spending'],
+    body: 'Every order moves through Received, Baking, Ready, and Complete. The order screen shows where yours has got to, and Recent orders, at the bottom of your cart, lists everything placed on this device. Open any of them to order it again in one tap. See your spending, under the list, adds up what you have spent.',
   },
   {
     id: 'receipt',

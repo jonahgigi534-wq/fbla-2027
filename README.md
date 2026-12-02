@@ -59,7 +59,7 @@ This runs the tests, then a few checks we wrote ourselves: every function is doc
 | Products or services     | 355 food, drink, and bakery items, plus 71 catering items that need 48 hours notice |
 | Place and manage orders  | Track, edit item by item, cancel, reorder, print a receipt                          |
 | Calculate totals         | Money kept in whole cents, with the discount taken off before tax                   |
-| Review order information | Receipts, order history, and a spending summary                                     |
+| Review order information | Receipts, order history in the cart, and a spending summary                         |
 | Unavailable items        | 11 items are sold out, and each one suggests substitutes                            |
 | Inventory limits         | Stock is checked against what's already in your cart                                |
 | Invalid entries          | Every input is checked for shape, then for whether it fits the order                |

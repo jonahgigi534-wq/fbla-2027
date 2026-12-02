@@ -10,6 +10,7 @@
 
 import { getState } from './store.js';
 import { askModel, getApiKey } from './aiClient.js';
+import { customerOrders } from '../domain/orders.js';
 import {
   MAX_HISTORY_TURNS,
   buildMessages,
@@ -56,7 +57,7 @@ function gatherFacts(now) {
       budgetCapCents: state.budgetCapCents,
       promoCode: state.promoCode,
     },
-    orders: state.orders.filter((order) => !order.isSeeded || order.isDemoCustomer),
+    orders: customerOrders(state.orders),
     policies: {
       deliveryFeeCents: DELIVERY_FEE_CENTS,
       freeDeliveryCents: FREE_DELIVERY_THRESHOLD_CENTS,

@@ -35,10 +35,14 @@ test('an item page still marks Menu as the current page', () => {
   assert.equal(isCurrentLink(linkNamed('Help'), '/item/apple-pie-slice'), false);
 });
 
-test('one order and the spending page both belong to My orders', () => {
-  assert.equal(isCurrentLink(linkNamed('My orders'), '/order/1042'), true);
-  assert.equal(isCurrentLink(linkNamed('My orders'), '/spending'), true);
-  assert.equal(isCurrentLink(linkNamed('Order now'), '/orders'), false);
+test('past orders live in the cart, so no main link claims an order or the spending page', () => {
+  for (const path of ['/orders', '/order/1042', '/spending', '/cart']) {
+    assert.equal(
+      NAV_LINKS.some((link) => isCurrentLink(link, path)),
+      false,
+      path
+    );
+  }
 });
 
 test('the restaurant shows only once the customer has picked one', () => {
