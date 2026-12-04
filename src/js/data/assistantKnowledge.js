@@ -5,8 +5,10 @@
  * screens. Matching is done by domain/assistant.js.
  */
 
+import { findItemsNamed } from '../domain/assistant.js';
 import { formatUSD } from '../domain/money.js';
 import { customerOrders } from '../domain/orders.js';
+import { allergenAnswerFor, dietAnswerFor } from './assistantDishAnswers.js';
 import { DELIVERY_MINIMUM_CENTS, FREE_DELIVERY_THRESHOLD_CENTS } from '../domain/pricing.js';
 import { describeStatus } from '../domain/hours.js';
 import { DAY_NAMES, LOCATIONS } from './locations.js';
@@ -44,7 +46,11 @@ export const INTENTS = [
     isSuggested: true,
     phrases: ['plant based'],
     keywords: ['vegetarian', 'vegan', 'veggie', 'meatless', 'dietary', 'diet'],
-    answer: ({ items }) => {
+    answer: ({ items, question = '' }) => {
+      const named = findItemsNamed(items, question);
+      if (named.length > 0) {
+        return dietAnswerFor(named);
+      }
       const vegetarian = items.filter(
         (item) => item.dietaryTags.includes('vegetarian') && item.stock > 0
       );
@@ -244,7 +250,11 @@ export const INTENTS = [
       'shellfish',
       'egg',
     ],
-    answer: ({ items }) => {
+    answer: ({ items, question = '' }) => {
+      const named = findItemsNamed(items, question);
+      if (named.length > 0) {
+        return allergenAnswerFor(named);
+      }
       const withNuts = items.filter((item) => item.allergens.includes('tree-nut'));
       const nutFree = items.filter((item) => item.allergens.length === 0 && item.stock > 0);
       return reply(

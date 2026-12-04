@@ -110,7 +110,7 @@ function answerQuestion(question) {
     return { answer: fromMenu, suggestions: result.matched ? [] : result.suggestions };
   }
   return {
-    answer: result.matched ? result.intent.answer(context) : null,
+    answer: result.matched ? result.intent.answer({ ...context, question }) : null,
     suggestions: result.suggestions,
   };
 }
