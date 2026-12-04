@@ -9,7 +9,14 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findAnswer, isWithinOneEdit, normalize, tokenize } from '../src/js/domain/assistant.js';
+import {
+  dishName,
+  findAnswer,
+  findItemsNamed,
+  isWithinOneEdit,
+  normalize,
+  tokenize,
+} from '../src/js/domain/assistant.js';
 import { INTENTS } from '../src/js/data/assistantKnowledge.js';
 import { ALL_ITEMS } from '../src/js/data/menu.js';
 
@@ -207,4 +214,56 @@ test('the delivery answer quotes the minimum and free delivery figures from pric
   const answer = intent('delivery').answer({ location });
   assert.match(answer.text, /start at \$15\.00/);
   assert.match(answer.text, /waived from \$35\.00/);
+});
+
+/**
+ * Asks the built in matcher a question and answers it against the real catalog.
+ *
+ * @param {string} question What the customer typed.
+ * @returns {{id: string, answer: object}} The intent that answered and its answer.
+ */
+function ask(question) {
+  const result = findAnswer(INTENTS, question);
+  assert.equal(result.matched, true, `"${question}" matched nothing`);
+  return { id: result.intent.id, answer: result.intent.answer({ items: ALL_ITEMS, question }) };
+}
+
+test('a diet question about a named dish answers about that dish', () => {
+  // Asked while making the slides. It used to come back with the count of every
+  // vegetarian item and never mention the pie that was asked about.
+  const { id, answer } = ask('is the bayou goo pie vegeterian?');
+  assert.equal(id, 'diet');
+  assert.match(answer.text, /^Yes, the Bayou Goo Pie is vegetarian/);
+  assert.match(answer.text, /not vegan/);
+  assert.deepEqual(
+    answer.items.map((item) => item.id),
+    ['bayou-goo-pie-slice', 'bayou-goo-pie-whole']
+  );
+});
+
+test('a named dish that is not vegetarian is answered with a plain no', () => {
+  const { answer } = ask('is the bayou city burger vegetarian');
+  assert.match(answer.text, /^No, the Bayou City Burger is not vegetarian/);
+});
+
+test('an allergen question about a named dish lists that dish', () => {
+  const { id, answer } = ask('does the bayou goo pie have nuts');
+  assert.equal(id, 'allergens');
+  assert.match(answer.text, /Bayou Goo Pie lists dairy, egg, tree nuts and wheat/);
+});
+
+test('general diet and allergen questions still get the general answer', () => {
+  for (const question of ['what is vegetarian', 'do you have vegan food', 'what has nuts']) {
+    const { answer } = ask(question);
+    assert.ok(!/^(Yes|No),/.test(answer.text), `"${question}" was read as naming a dish`);
+  }
+});
+
+test('findItemsNamed matches the dish, not a shorter name inside it', () => {
+  assert.deepEqual(findItemsNamed(ALL_ITEMS, 'what is vegetarian'), []);
+  assert.deepEqual(
+    findItemsNamed(ALL_ITEMS, 'bayou goo pies').map((item) => item.id),
+    ['bayou-goo-pie-slice', 'bayou-goo-pie-whole']
+  );
+  assert.equal(dishName('Bayou Goo Pie Slice'), 'Bayou Goo Pie');
 });
