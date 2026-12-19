@@ -1,97 +1,146 @@
 # House of Pies Ordering
 
-An online ordering site for [House of Pies](https://houseofpies.com/), the Houston diner and bakery that's been around since 1967. Customers can browse the whole menu, order from any of the six locations, and keep track of their orders. Staff get their own side with the order queue, stock levels, and sales reports.
+An online ordering site for [House of Pies](https://houseofpies.com/), the Houston diner and bakery that's been around since 1967. Browse the menu, order from any of the six locations, set a spending limit, and track your order, while staff run the order queue, stock, and sales reports. Built with plain HTML, CSS, and JavaScript.
 
-We built it for the FBLA 2026-2027 Introduction to Programming event, where the topic was a digital ordering system for a local business.
+To run it, use `npm start` and open <http://localhost:4173>. [docs/SETUP.md](docs/SETUP.md) has the offline version, the staff PIN, and the tests.
 
-![The home screen](docs/images/home.png)
+## Quick Navigation
 
-## Highlights
+- [**Comments & Formatting**](#1-appropriate-use-of-comments-naming-conventions-and-formatting) (1. Appropriate Use of Comments, Naming Conventions, and Formatting)
+- [**Program Modularity**](#2-program-modularity-and-readable-design) (2. Program Modularity and Readable Design)
+- [**Data Storage**](#3-data-storage-and-scope-management) (3. Data Storage and Scope Management)
+- [**Report Generation**](#4-report-generation) (4. Report Generation)
+- [**File Directory**](#5-file-directory-details) (5. File Directory Details)
+- [**Libraries & Attribution**](#6-templates-libraries-and-attribution) (6. Templates, Libraries, and Attribution)
 
-- The real menu: 426 items across 34 categories, with the restaurant's own prices and descriptions
-- Runs offline from a single HTML file, with no server needed
-- A Pie Assistant you can ask questions in plain English. It uses Llama 3.3 if you add a key and answers on its own if you don't
-- Sales reports you can filter, group, compare with the previous period, and export to CSV
-- No frameworks or libraries, just HTML, CSS, and JavaScript
+---
 
-## Running it
+## 1. Appropriate Use of Comments, Naming Conventions, and Formatting
 
-You need [Node.js](https://nodejs.org) 20 or newer. There's nothing to install.
+Every file follows the same style, so any part of the code reads like the rest.
 
-```bash
-npm start
+- **Naming Conventions**: Variables and functions use `camelCase` (e.g., `stockFor`, `checkAvailability()`). Fixed values use `UPPER_SNAKE_CASE` (e.g., `DELIVERY_FEE_CENTS`), and the one class uses `PascalCase` (`AiError`).
+- **Formatting**: Prettier formats the code with one shared set of rules. In each file, imports come first, then fixed values, then functions.
+- **Comments**: Every function has a comment saying what it does, what it takes, and what it returns. Comments inside functions explain why, not what. `npm run check` fails if a function is missing its comment.
+
+**Example Code (from `src/js/domain/pricing.js`):**
+
+```js
+/** Houston combined state and local sales tax, 8.25 percent, in basis points. */
+export const SALES_TAX_BASIS_POINTS = 825;
+
+/** Flat delivery charge before any threshold is applied. */
+export const DELIVERY_FEE_CENTS = 499;
 ```
 
-Then open <http://localhost:4173>.
+## 2. Program Modularity and Readable Design
 
-For the offline version:
+The program is split into small files that each do one job. Most of it is plain functions, not classes, and it still uses the core Object-Oriented Programming (OOP) ideas:
 
-```bash
-npm run build
+| OOP Concept                              | Project Implementation                                                                                                                                                |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Encapsulation (data hiding)**          | The app's saved data (`state`) is private to `store.js`. Other files read it with `getState()` and change it only through `update()`.                                 |
+| **Inheritance (reusing code)**           | `AiError` extends JavaScript's built-in `Error`. It keeps everything a normal error does and adds a `reason`, such as `timeout`, that the chat turns into a sentence. |
+| **Polymorphism (multiple forms)**        | Every screen is a function called the same way. `main.js` looks up the screen for the current address and draws it without knowing which one it is.                   |
+| **Abstraction (simplifying complexity)** | One call to `calculateOrderTotals()` works out the discount, delivery fee, tax, tip, and total. The cart never has to know the steps.                                 |
+
+**Example Code (from `src/js/app/aiClient.js`):**
+
+```js
+export class AiError extends Error {
+  constructor(reason) {
+    super(`AI request failed: ${reason}`);
+    this.reason = reason;
+  }
+}
 ```
 
-This creates `dist/standalone.html`, which opens with a double click. The photos are not inside that file. The build copies them to `dist/assets`, next to it, so always move or share the whole `dist` folder. Copy `standalone.html` on its own and every photo comes up blank.
+## 3. Data Storage and Scope Management
 
-The staff PIN is 1967.
+Each value is stored in the type that fits it. Money is kept as a whole number of cents (`priceCents`), so totals never pick up rounding errors. A choice like `hasChosenLocation` is true or false. Everything is saved in the browser, so a refresh loses nothing.
 
-### AI answers (optional)
+- **Arrays and Lists**: The menu, the cart, and the order history are arrays. Each cart line is an object (e.g., `{ name, priceCents, quantity, note }`).
+- **Dictionaries**: `stockOverrides` maps an item's id to the stock count staff set for it. Reports use a `Map` to add up each group's revenue, items, and orders.
+- **Variable Scope**: Working values stay inside the function that needs them (e.g., `taxableBase` in `calculateOrderTotals()`). Data that every screen shares lives only in `store.js`.
 
-The assistant works without this. To have it answer with Llama 3.3 instead:
+The same OOP ideas apply to how data is stored:
 
-1. Make an account at [openrouter.ai](https://openrouter.ai), add a few dollars of credit, and create a key.
-2. In the app, press the round chat button in the bottom right corner, then AI settings.
-3. Paste the key and press Save key.
+| OOP Concept                              | Project Implementation                                                                                                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Encapsulation (data hiding)**          | Only `storage.js` reads and writes the saved orders. Every change goes through `update()`, which saves it and redraws the screen.                               |
+| **Inheritance (reusing code)**           | Each new `state` starts as a copy of the last one, then changes only what it needs to. This is copying, not class inheritance, but it reuses data the same way. |
+| **Polymorphism (multiple forms)**        | A promo code can take off a percent, a set amount, or the delivery fee. The same pricing function handles all three.                                            |
+| **Abstraction (simplifying complexity)** | `save()` hides where the data goes. If the browser blocks saving, it keeps the data in memory, and the rest of the program works the same.                      |
 
-The key is only saved in your browser and never goes in the code. If it's rejected or the internet drops, the assistant falls back to its built-in answers.
+**Example Code (from `src/js/app/store.js`):**
 
-## Testing
-
-```bash
-npm run check
+```js
+export function update(produceChanges) {
+  state = { ...state, ...produceChanges(state) };
+  save(state);
+  for (const listener of listeners) {
+    listener(state);
+  }
+  return state;
+}
 ```
 
-This runs the tests, then a few checks we wrote ourselves: every function is documented, the logic never imports from the screens, nothing on screen is misspelled, and the numbers in our docs still match the code.
+## 4. Report Generation
 
-## How it covers the topic
+Staff build their own sales report on the Reports screen. `domain/reports.js` does the math and `ui/screens/manager/` draws it.
 
-| The topic asks for       | Where it is                                                                         |
-| ------------------------ | ----------------------------------------------------------------------------------- |
-| Products or services     | 355 food, drink, and bakery items, plus 71 catering items that need 48 hours notice |
-| Place and manage orders  | Track, edit item by item, cancel, reorder, print a receipt                          |
-| Calculate totals         | Money kept in whole cents, with the discount taken off before tax                   |
-| Review order information | Receipts, order history in the cart, and a spending summary                         |
-| Unavailable items        | 11 items are sold out, and each one suggests substitutes                            |
-| Inventory limits         | Stock is checked against what's already in your cart                                |
-| Invalid entries          | Every input is checked for shape, then for whether it fits the order                |
-| Budget constraints       | A spending limit that warns you, blocks checkout, and says what to remove           |
-| Helping the business     | Pickup slots are capped so the counter doesn't back up                              |
+- **Calculation**: Adds up revenue, items sold, order count, and average order for any date range. Canceled orders never count.
+- **Presentation**: Groups results by day, week, hour, menu category, item, restaurant, or order type, and filters by restaurant or order type. Any report can be exported to CSV.
+- **Visuals**: A line chart shows the trend, and bars show each row's share of the total. Every headline figure is compared with the period before it.
 
-## Project layout
+| Presentation Element  | Visual Output      | Purpose                                                |
+| --------------------- | ------------------ | ------------------------------------------------------ |
+| **String Formatting** | `$1,234.56`        | Turns stored cents into prices people can read.        |
+| **Share Bars**        | Bar with a percent | Shows how much of the total each row makes up.         |
+| **Dynamic Colors**    | Green / Red / Gray | Shows if a figure went up, went down, or stayed level. |
+| **Trend Chart**       | Line chart         | Shows busy and slow days across the dates picked.      |
 
-```
-src/js/
-  data/     menu, locations, promos, help articles, past orders
-  domain/   the logic: pricing, cart, stock, validation, reports
-  app/      routing, saved state, the AI client
-  ui/       screens and components
-```
+## 5. File Directory Details
 
-The code in `domain/` never imports from `ui/` or `app/`, so all of the logic can be tested without a browser. There's more in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Each folder has one job, and the folder names say what it is.
 
-## Docs
+- **`/assets/`**: Photos, fonts, and the home page film.
+- **`/docs/`**: The user guide, setup, testing notes, and full credits.
+- **`/scripts/`**: The local server, the offline build, and the checks behind `npm run check`.
+- **`/src/css/`**: Styles, with the shared colors and sizes in `tokens.css`.
+- **`/src/js/`**: The program, in four layers.
+  - **`data/`**: The menu, restaurants, promo codes, help articles, and sample orders.
+  - **`domain/`**: The rules, such as pricing, stock, validation, and reports. It never touches the screen.
+  - **`app/`**: Saved data, page addresses, and the AI connection.
+  - **`ui/`**: The screens and the parts they share.
+- **`/test/`**: Automatic tests.
+- **`index.html`**: The page the program loads into.
 
-- [User guide](docs/USER-GUIDE.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Testing](docs/TESTING.md)
-- [Libraries](docs/LIBRARIES.md)
-- [Credits](docs/CREDITS.md)
-- [Code style](docs/STYLE.md)
-- [Rubric map](docs/RUBRIC-MAP.md)
+### Key Scripts
 
-## Credits
+| Script          | Purpose                                            |
+| --------------- | -------------------------------------------------- |
+| `main.js`       | Starts the program and picks which screen to show  |
+| `store.js`      | Central data hub (cart, orders, stock, budget)     |
+| `menu.js`       | Combines the six menu files into one menu          |
+| `pricing.js`    | Discounts, delivery fee, tax, tip, and total       |
+| `inventory.js`  | Stock limits, low stock, and substitutes           |
+| `validation.js` | Checks names, phones, emails, ZIP codes, and cards |
+| `budget.js`     | The spending limit and what to remove              |
+| `reports.js`    | Sales reports                                      |
+| `assistant.js`  | Matches questions to the Pie Assistant's answers   |
 
-This is a student project and isn't affiliated with or endorsed by House of Pies. Their name, logo, photos, and menu belong to them. Prices were copied from their ordering page and may have changed since. See [docs/CREDITS.md](docs/CREDITS.md) for everything we used.
+## 6. Templates, Libraries, and Attribution
 
-## License
+No template was used, and the program runs on no frameworks or libraries. These are the outside tools, fonts, and data it uses.
 
-[MIT](LICENSE)
+| Library           | Author                           | License                     | Function                                                          |
+| ----------------- | -------------------------------- | --------------------------- | ----------------------------------------------------------------- |
+| **Node.js**       | OpenJS Foundation                | MIT                         | Runs the local server, the tests, and the offline build.          |
+| **Prettier**      | James Long and contributors      | MIT                         | Formats the code. Not needed to run the program.                  |
+| **Llama 3.3 70B** | Meta, reached through OpenRouter | Llama 3.3 Community License | Optional AI answers. Without it, the assistant answers by itself. |
+| **OpenStreetMap** | OpenStreetMap contributors       | ODbL 1.0                    | Streets, water, and parks on the restaurant map.                  |
+| **Bebas Neue**    | Dharma Type                      | SIL OFL 1.1                 | Font for headings and buttons.                                    |
+| **Parkinsans**    | The Parkinsans Project Authors   | SIL OFL 1.1                 | Font for everything else.                                         |
+
+_Note: This is a student project and isn't affiliated with or endorsed by House of Pies. Their name, logo, photos, film, and menu belong to them. Every photo and source is credited in [docs/CREDITS.md](docs/CREDITS.md). Our code is under the [MIT License](LICENSE)._
