@@ -1,6 +1,6 @@
 /**
  * The Find a restaurant screen: a search box and the six restaurants on the left, and
- * a map of Texas with every one of them marked on the right.
+ * a map with every one of them marked on the right, numbered the same way.
  *
  * It also stands in for the menu, cart, and checkout until a restaurant is chosen.
  * main.js shows it in their place with isAskingFirst set, and choosing a restaurant
@@ -11,18 +11,16 @@
  * moved it.
  */
 
-import { el, render } from '../dom.js';
+import { el, render, svgEl } from '../dom.js';
+import { searchIcon } from '../components/menuBar.js';
 import { createTexasMap } from '../components/texasMap.js';
 import { LOCATIONS, DAY_NAMES } from '../../data/locations.js';
 import { PLACES, ZIP_AREAS, ZIP_POINTS } from '../../data/places.js';
 import { describeStatus } from '../../domain/hours.js';
 import { findPlace, nearestFirst } from '../../domain/geo.js';
 import { getState } from '../../app/store.js';
-import { setLocation } from '../../app/actions.js';
+import { setLocation, setOrderType } from '../../app/actions.js';
 import { navigate } from '../../app/router.js';
-
-/** The SVG namespace, for the icon in the empty state. */
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** Below this many miles, distances keep one decimal place. */
 const SHORT_TRIP_MILES = 10;
@@ -84,10 +82,15 @@ function selectRestaurant(id, isFromMap) {
  * the cart, the store update alone brings that screen back, so there is nowhere to go.
  *
  * @param {string} id The restaurant's id.
+ * @param {boolean} [isDelivery] Whether the order is to be delivered. Otherwise the
+ *   order keeps whichever way it was set to be collected.
  * @returns {void}
  */
-function chooseRestaurant(id) {
+function chooseRestaurant(id, isDelivery = false) {
   const isAskingFirst = screen.isAskingFirst;
+  if (isDelivery) {
+    setOrderType('delivery');
+  }
   setLocation(id);
   if (!isAskingFirst) {
     navigate('/menu');
@@ -106,16 +109,17 @@ function formatMiles(miles) {
 }
 
 /**
- * Builds one restaurant in the list.
+ * Builds one restaurant in the list, under the same number as its pin on the map.
  *
  * @param {object} location A restaurant from data/locations.js.
- * @param {number|null} miles How far it is from the searched place, or null.
- * @param {object} context What the card needs to know about the screen.
+ * @param {object} context What the card needs to know.
+ * @param {number} context.number Its place in the list, counting from 1.
+ * @param {number|null} context.miles How far it is from the searched place, or null.
  * @param {Date} context.now The moment to describe the opening hours at.
  * @param {string|null} context.currentId The restaurant already being ordered from.
  * @returns {HTMLElement} The card.
  */
-function restaurantCard(location, miles, { now, currentId }) {
+function restaurantCard(location, { number, miles, now, currentId }) {
   const status = describeStatus(location, now, DAY_NAMES);
   const isCurrent = location.id === currentId;
   const isSelected = location.id === screen.selectedId;
@@ -124,50 +128,67 @@ function restaurantCard(location, miles, { now, currentId }) {
     {
       class: `restaurant-card${isSelected ? ' restaurant-card--selected' : ''}`,
       'data-id': location.id,
+      // Anywhere on the card finds it on the map, the way the name does for the keyboard.
+      onClick: (event) => {
+        if (!event.target.closest('button, a')) {
+          selectRestaurant(location.id, false);
+        }
+      },
     },
     [
-      el('img', {
-        class: 'restaurant-card__photo',
-        src: `assets/img/${location.imageId}.webp`,
-        alt: '',
-        loading: 'lazy',
-      }),
+      el('span', { class: 'restaurant-card__number', 'aria-hidden': 'true', text: String(number) }),
       el('div', { class: 'restaurant-card__facts' }, [
-        el(
-          'button',
-          {
-            class: 'restaurant-card__name',
-            type: 'button',
-            'aria-label': `Show ${location.name} on the map`,
-            onClick: () => selectRestaurant(location.id, false),
-          },
-          [
-            el('span', { text: location.name }),
-            miles === null
-              ? null
-              : el('span', { class: 'restaurant-card__miles', text: formatMiles(miles) }),
-          ]
-        ),
-        el('p', { class: 'restaurant-card__status' }, [
-          el('span', {
-            class: `badge ${status.isOpen ? 'badge--success' : 'badge--danger'}`,
-            text: status.isOpen ? 'Open' : 'Closed',
-          }),
-          el('span', { text: status.text }),
+        el('div', { class: 'restaurant-card__heading' }, [
+          el(
+            'button',
+            {
+              class: 'restaurant-card__name',
+              type: 'button',
+              'aria-label': `Show ${location.name} on the map`,
+              onClick: () => selectRestaurant(location.id, false),
+            },
+            location.name
+          ),
+          miles === null
+            ? null
+            : el('span', { class: 'restaurant-card__miles', text: formatMiles(miles) }),
         ]),
-        el('p', { class: 'restaurant-card__line', text: location.street }),
-        el('p', { class: 'restaurant-card__line', text: location.cityStateZip }),
-        el('p', { class: 'restaurant-card__line', text: location.phone }),
-        el('p', { class: 'restaurant-card__hours', text: location.hoursLabel }),
-        el(
-          'button',
-          {
-            class: `button button--small${isCurrent ? ' button--secondary' : ''}`,
-            type: 'button',
-            onClick: () => chooseRestaurant(location.id),
-          },
-          isCurrent ? `Keep ordering from ${location.name}` : 'Order from here'
-        ),
+        el('address', { class: 'restaurant-card__address' }, [
+          location.street,
+          el('br'),
+          location.cityStateZip,
+        ]),
+        el('p', {
+          class: `restaurant-card__status${status.isOpen ? '' : ' restaurant-card__status--closed'}`,
+          text: status.text,
+        }),
+        el('a', {
+          class: 'restaurant-card__phone',
+          href: `tel:+1${location.phone.replace(/\D/g, '')}`,
+          text: location.phone,
+        }),
+        el('div', { class: 'restaurant-card__actions' }, [
+          el(
+            'button',
+            {
+              class: 'button button--small',
+              type: 'button',
+              'aria-label': `${isCurrent ? 'Keep ordering' : 'Order now'} from ${location.name}`,
+              onClick: () => chooseRestaurant(location.id),
+            },
+            isCurrent ? 'Keep ordering' : 'Order now'
+          ),
+          el(
+            'button',
+            {
+              class: 'button button--small button--secondary',
+              type: 'button',
+              'aria-label': `Delivery from ${location.name}`,
+              onClick: () => chooseRestaurant(location.id, true),
+            },
+            'Delivery'
+          ),
+        ]),
       ]),
     ]
   );
@@ -179,21 +200,16 @@ function restaurantCard(location, miles, { now, currentId }) {
  * @returns {SVGSVGElement} The icon.
  */
 function pinSlashIcon() {
-  const icon = document.createElementNS(SVG_NS, 'svg');
-  icon.setAttribute('viewBox', '0 0 24 24');
-  icon.setAttribute('class', 'find-restaurant__empty-icon');
-  icon.setAttribute('aria-hidden', 'true');
   const paths = [
     'M12 21s-6.5-6.2-6.5-11.2A6.5 6.5 0 0 1 12 3.3a6.5 6.5 0 0 1 6.5 6.5c0 5-6.5 11.2-6.5 11.2Z',
     'M12 12.3a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
     'M4 4l16 16',
   ];
-  for (const d of paths) {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', d);
-    icon.append(path);
-  }
-  return icon;
+  return svgEl(
+    'svg',
+    { viewBox: '0 0 24 24', class: 'find-restaurant__empty-icon', 'aria-hidden': 'true' },
+    paths.map((d) => svgEl('path', { d }))
+  );
 }
 
 /**
@@ -232,16 +248,20 @@ function buildResults() {
   const ranked = screen.place
     ? nearestFirst(LOCATIONS, screen.place)
     : LOCATIONS.map((location) => ({ location, miles: null }));
-  const nearest = ranked[0];
-  const summary = screen.place
-    ? `Nearest to ${screen.place.label}: ${nearest.location.name}, ${formatMiles(nearest.miles)} away.`
-    : `All ${LOCATIONS.length} restaurants are in the Houston area.`;
+  getMap().setOrder(ranked.map(({ location }) => location.id));
+  const count = `${ranked.length} restaurants`;
   return [
-    el('p', { class: 'find-restaurant__summary', role: 'status', text: summary }),
+    el('p', {
+      class: 'find-restaurant__count',
+      role: 'status',
+      text: screen.place ? `${count} near ${screen.place.label}` : `${count} in the Houston area`,
+    }),
     el(
       'ol',
       { class: 'find-restaurant__list' },
-      ranked.map(({ location, miles }) => restaurantCard(location, miles, context))
+      ranked.map(({ location, miles }, index) =>
+        restaurantCard(location, { ...context, number: index + 1, miles })
+      )
     ),
   ];
 }
@@ -314,7 +334,9 @@ function buildSearch() {
     [
       el('label', { class: 'visually-hidden', for: 'restaurant-search', text: 'City or ZIP code' }),
       input,
-      el('button', { class: 'find-restaurant__go', type: 'submit', text: 'Search' }),
+      el('button', { class: 'find-restaurant__go', type: 'submit', 'aria-label': 'Search' }, [
+        searchIcon('find-restaurant__go-icon'),
+      ]),
     ]
   );
 }
@@ -339,18 +361,20 @@ export function renderLocations(container, params = {}) {
   render(container, [
     el('section', { class: 'find-restaurant' }, [
       el('div', { class: 'find-restaurant__panel' }, [
-        screen.isAskingFirst
-          ? el('p', {
-              class: 'find-restaurant__ask',
-              text: 'Choose a restaurant first. We will take you right back to where you were going.',
-            })
-          : null,
-        el('h1', { class: 'find-restaurant__title', text: 'Find a restaurant' }),
-        el('p', {
-          class: 'find-restaurant__lede',
-          text: 'Search for nearby restaurants to view menu and pricing.',
-        }),
-        buildSearch(),
+        el('div', { class: 'find-restaurant__top' }, [
+          screen.isAskingFirst
+            ? el('p', {
+                class: 'find-restaurant__ask',
+                text: 'Choose a restaurant first. We will take you right back to where you were going.',
+              })
+            : null,
+          el('h1', { class: 'find-restaurant__title', text: 'Find a restaurant' }),
+          el('p', {
+            class: 'find-restaurant__lede',
+            text: 'Search by city or ZIP, or pick a pin on the map.',
+          }),
+          buildSearch(),
+        ]),
         el('div', { class: 'find-restaurant__results' }, buildResults()),
       ]),
       el('div', { class: 'find-restaurant__map' }, [map.element]),

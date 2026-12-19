@@ -4,23 +4,23 @@ The event guidelines ask for a list of any templates or libraries used. This is 
 
 ## At runtime: none
 
-The program uses no frameworks, no libraries, and no packages. Not React, not jQuery,
-not a chart library, not a date library, not a CSS framework. Every line that runs in
+The program uses no frameworks, no libraries, and no packages. There is no React, no
+jQuery, no chart library, no date library, and no CSS framework. Every line that runs in
 the browser was written for this project or is a standard browser feature.
 
-That is a deliberate choice rather than a boast. The competition provides no
-electricity and warns that venue wifi may be unreliable, so anything fetched from a
-content delivery network is a risk with no upside. Hand writing a line chart as SVG
-took an afternoon; a chart library that fails to load takes the whole demonstration.
+That was on purpose. The competition provides no electricity and warns that venue wifi
+may be unreliable, so anything fetched from a content delivery network is a risk.
+Writing the line chart by hand as SVG took an afternoon. A chart library that failed to
+load could take the whole program down with it.
 
 Things that would normally be a dependency, and what replaced them:
 
 | Usually a library      | What this uses instead                                 |
 | ---------------------- | ------------------------------------------------------ |
-| A UI framework         | `src/js/ui/dom.js`, 141 lines                          |
+| A UI framework         | `src/js/ui/dom.js`, 154 lines                          |
 | A router               | `src/js/app/router.js`, hash based                     |
 | A state store          | `src/js/app/store.js`, one object and a subscribe list |
-| A charting library     | `src/js/ui/components/trendChart.js`, plain SVG          |
+| A charting library     | `src/js/ui/components/trendChart.js`, plain SVG        |
 | A CSV writer           | `src/js/domain/csv.js`                                 |
 | A fuzzy search library | `src/js/domain/assistant.js`, bounded edit distance    |
 | A test framework       | Node's built in `node --test`                          |
@@ -30,8 +30,8 @@ Things that would normally be a dependency, and what replaced them:
 ## Outside services: one, and it is optional
 
 The Pie Assistant can answer with **Meta's Llama 3.3 70B**, reached through
-**OpenRouter**. This is a service, not a library: nothing is installed or bundled, and
-the program talks to it with one request built on the browser's own `fetch`, in
+**OpenRouter**. It is a web service, so nothing is installed or bundled. The program
+talks to it with one request built on the browser's own `fetch`, in
 `src/js/app/aiClient.js`. OpenRouter is asked to send each question to whichever host
 is answering fastest, which for this model is usually Groq.
 
@@ -60,17 +60,22 @@ Two fonts, both the ones House of Pies uses: Bebas Neue for headings and buttons
 Parkinsans for everything else. Both are under the SIL Open Font License 1.1 and both
 ship with the program as Latin subsets in `assets/fonts`, 42 KB for the pair.
 
-They are not loaded from Google. A webfont fetched over the network is a webfont that
-fails at a competition with no internet, and the fallback in `src/css/tokens.css` is a
-condensed stack rather than a plain sans so that even a machine that cannot use them
-gets close to the right shape. Attribution is in [CREDITS.md](CREDITS.md).
+They are not loaded from Google, because a font fetched over the network fails at a
+competition with no internet. The fallback in `src/css/tokens.css` is a condensed
+stack, so even a machine that cannot use them gets close to the right shape.
+Attribution is in [CREDITS.md](CREDITS.md).
 
-Photographs are local files in `assets/img`. Nothing is loaded from a remote host, and
-`npm run build` refuses to write the offline file if any `http` or `https` address
-survives into it.
+Photographs are local files in `assets/img`, and the home page film is in
+`assets/video`. Nothing is loaded from a remote host except the optional AI answers.
+`npm run build` checks this. It refuses to write the offline file if any code but
+`src/js/app/aiClient.js` calls `fetch`, or if any web address other than OpenRouter's
+survives into it. Names under `http://www.w3.org/`, such as the SVG label, are let
+through, since they look like addresses but are never fetched.
 
 ## Standard browser features used
 
 `localStorage` for saving, wrapped in a fallback for browsers that block it on a
 `file://` page. `Intl`-backed number formatting through `toLocaleString`. `SVG` for
-the chart. Nothing here needs a polyfill for any browser released in the last decade.
+the chart. None of it needs a polyfill in a current browser. Older browsers cannot run
+it: the code uses `?.`, which no browser from before 2020 can read, and
+`Object.hasOwn`, which some browsers only added in 2022.

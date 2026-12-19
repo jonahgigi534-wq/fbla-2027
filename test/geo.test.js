@@ -11,6 +11,7 @@ import {
   fitView,
   milesBetween,
   nearestFirst,
+  pickLabels,
   project,
   toScreen,
   zoomAround,
@@ -98,6 +99,16 @@ test('a box is fitted in the middle with the padding kept clear', () => {
   assert.deepEqual(view, { cx: 50, cy: 25, scale: 5 });
 });
 
+test('more room on one side moves the fitted box away from that side', () => {
+  const view = fitView(
+    { minX: 0, minY: 0, maxX: 100, maxY: 50 },
+    { width: 540, height: 520 },
+    { top: 10, right: 30, bottom: 10, left: 10 },
+    99
+  );
+  assert.deepEqual(view, { cx: 52, cy: 25, scale: 5 });
+});
+
 test('fitting never zooms closer than allowed', () => {
   const view = fitView({ minX: 3, minY: 4, maxX: 3, maxY: 4 }, { width: 500, height: 500 }, 10, 8);
   assert.deepEqual(view, { cx: 3, cy: 4, scale: 8 });
@@ -119,4 +130,51 @@ test('zooming stops at the limits', () => {
   const view = { cx: 0, cy: 0, scale: 2 };
   assert.equal(zoomAround(view, 100, { x: 0, y: 0 }, { min: 1, max: 10 }).scale, 10);
   assert.equal(zoomAround(view, 0.01, { x: 0, y: 0 }, { min: 1, max: 10 }).scale, 1);
+});
+
+test('of two names that would overlap, only the more important one is written', () => {
+  const names = [
+    { id: 'Houston', x: 100, y: 100, width: 60, height: 16 },
+    { id: 'Bellaire', x: 120, y: 104, width: 60, height: 16 },
+    { id: 'Katy', x: 300, y: 100, width: 40, height: 16 },
+  ];
+  assert.deepEqual([...pickLabels(names, [], 0).keys()], ['Houston', 'Katy']);
+});
+
+test('a name is left off rather than cover a pin', () => {
+  const names = [{ id: 'Cypress', x: 50, y: 50, width: 60, height: 16 }];
+  const pins = [{ x: 60, y: 40, width: 28, height: 36 }];
+  assert.equal(pickLabels(names, pins, 0).size, 0);
+});
+
+test('a name with no room at its own spot moves to the first other spot with room', () => {
+  const names = [
+    {
+      id: 'Houston',
+      x: 50,
+      y: 50,
+      width: 60,
+      height: 16,
+      shifts: [
+        { x: 0, y: -40 },
+        { x: 0, y: 40 },
+      ],
+    },
+  ];
+  const pins = [{ x: 50, y: 50, width: 28, height: 36 }];
+  assert.deepEqual(pickLabels(names, pins, 0).get('Houston'), { x: 50, y: 10 });
+});
+
+test('a name is written where it belongs when there is room there', () => {
+  const names = [{ id: 'Katy', x: 0, y: 0, width: 40, height: 16, shifts: [{ x: 0, y: -30 }] }];
+  assert.deepEqual(pickLabels(names, [], 0).get('Katy'), { x: 0, y: 0 });
+});
+
+test('names keep the gap asked for between them', () => {
+  const names = [
+    { id: 'first', x: 0, y: 0, width: 20, height: 10 },
+    { id: 'second', x: 24, y: 0, width: 20, height: 10 },
+  ];
+  assert.equal(pickLabels(names, [], 2).size, 2);
+  assert.equal(pickLabels(names, [], 8).size, 1);
 });

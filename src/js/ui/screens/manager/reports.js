@@ -15,9 +15,10 @@ import { managerTabs, withManagerAccess } from './shell.js';
 import { getState } from '../../../app/store.js';
 import { compareWithPreviousPeriod } from '../../../domain/reports.js';
 import { trendSeries } from '../../../domain/reportSeries.js';
-import { isDateRangeUsable } from '../../../domain/orderRules.js';
+import { checkDateRange } from '../../../domain/orderRules.js';
 import { daysAgo, daysInRange } from '../../../domain/localDates.js';
-import { controls } from './reportControls.js';
+import { countOf } from '../../../domain/words.js';
+import { controls, markActivePreset } from './reportControls.js';
 import { exportCsv } from './reportExport.js';
 import { kpiStrip } from './reportKpis.js';
 import { breakdownCard, orderedRows } from './reportTable.js';
@@ -64,7 +65,7 @@ function bandActions(comparison, csvFallback) {
     el(
       'button',
       {
-        class: 'button report-band__button',
+        class: 'button',
         type: 'button',
         onClick: () => exportCsv(orderedRows(comparison.rows), csvFallback, view.isComparing),
       },
@@ -73,7 +74,7 @@ function bandActions(comparison, csvFallback) {
     el(
       'button',
       {
-        class: 'button report-band__button report-band__button--ghost',
+        class: 'button button--secondary',
         type: 'button',
         onClick: () => window.print(),
       },
@@ -103,20 +104,17 @@ function headerBand(comparison, csvFallback) {
   });
   return el('header', { class: 'report-band' }, [
     el('div', { class: 'report-band__text' }, [
-      el('p', { class: 'report-band__eyebrow', text: 'House of Pies, manager reports' }),
       el('h1', { class: 'report-band__title', text: 'Sales report' }),
       comparison
         ? el('p', { class: 'report-band__period' }, [
             formatRange(view.startDate, view.endDate),
-            el('span', { class: 'report-band__days', text: `${days} day${days === 1 ? '' : 's'}` }),
+            el('span', { class: 'report-band__days', text: countOf(days, 'day') }),
           ])
         : null,
-      el(
-        'ul',
-        { class: 'report-band__chips', 'aria-label': 'Filters in force' },
-        chips.map((chip) => el('li', { text: chip }))
-      ),
-      el('p', { class: 'report-band__stamp', text: `Prepared ${prepared}` }),
+      el('p', {
+        class: 'report-band__stamp',
+        text: [...chips, `Prepared ${prepared}`].join(' · '),
+      }),
     ]),
     comparison ? bandActions(comparison, csvFallback) : null,
   ]);
@@ -200,36 +198,52 @@ function reportBody(state, comparison, redraw) {
  */
 export function renderManagerReports(container) {
   withManagerAccess(container, PATH, () => {
+    // The heading and the figures are redrawn without the controls between them, so a
+    // date box being typed in is never replaced under the cursor.
+    const bandHost = el('div', {});
+    const bodyHost = el('div', { class: 'report' });
+
     /**
-     * Rebuilds the report for whatever the controls currently say, keeping focus on
-     * the control that was just used.
+     * Rebuilds the heading and the figures for whatever the controls say.
      *
      * @returns {void}
      */
-    function draw() {
+    function drawReport() {
       keepFocus(() => {
         const state = getState();
-        const rangeCheck = isDateRangeUsable(view.startDate, view.endDate);
+        const rangeCheck = checkDateRange(view.startDate, view.endDate);
         const csvFallback = el('div', { class: 'csv-fallback' });
         const comparison = rangeCheck.valid
           ? compareWithPreviousPeriod(state.orders, reportOptions())
           : null;
         const body = comparison
-          ? reportBody(state, comparison, draw)
+          ? reportBody(state, comparison, drawReport)
           : [el('div', { class: 'banner banner--danger', role: 'alert' }, rangeCheck.message)];
 
-        render(container, [
-          el('div', { class: 'report' }, [
-            headerBand(comparison, csvFallback),
-            managerTabs(PATH),
-            controls(draw),
-            ...body,
-            csvFallback,
-          ]),
-        ]);
+        render(bandHost, [headerBand(comparison, csvFallback)]);
+        render(bodyHost, [...body, csvFallback]);
+        markActivePreset(container);
       });
     }
 
+    /**
+     * Rebuilds the whole screen, controls included, keeping focus on the control used.
+     *
+     * @returns {void}
+     */
+    function draw() {
+      keepFocus(() => {
+        render(container, [
+          el('div', { class: 'report' }, [
+            managerTabs(PATH),
+            bandHost,
+            controls(draw, drawReport),
+            bodyHost,
+          ]),
+        ]);
+        drawReport();
+      });
+    }
     draw();
   });
 }

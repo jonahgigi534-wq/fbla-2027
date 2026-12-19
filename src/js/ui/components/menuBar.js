@@ -7,11 +7,8 @@
  * is scrolled into view each time it is drawn.
  */
 
-import { el } from '../dom.js';
+import { el, svgEl } from '../dom.js';
 import { SECTIONS } from '../../data/menu.js';
-
-/** The SVG namespace, for the magnifying glass. */
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** How far one press of an arrow moves the strip, as a share of its width. */
 const ARROW_SCROLL_SHARE = 0.7;
@@ -44,16 +41,13 @@ export function barEntries() {
  * @returns {SVGSVGElement} The icon.
  */
 export function searchIcon(className) {
-  const icon = document.createElementNS(SVG_NS, 'svg');
-  icon.setAttribute('viewBox', '0 0 24 24');
-  icon.setAttribute('class', className);
-  icon.setAttribute('aria-hidden', 'true');
-  for (const d of ['M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z', 'M15.5 15.5 20 20']) {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', d);
-    icon.append(path);
-  }
-  return icon;
+  return svgEl(
+    'svg',
+    { viewBox: '0 0 24 24', class: className, 'aria-hidden': 'true' },
+    ['M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z', 'M15.5 15.5 20 20'].map((d) =>
+      svgEl('path', { d })
+    )
+  );
 }
 
 /**
@@ -100,7 +94,7 @@ function updateArrows(bar, track) {
  * @param {HTMLElement} track The scrolling list.
  * @returns {void}
  */
-function centreCurrent(track) {
+function centerCurrent(track) {
   const current = track.querySelector('[aria-current="page"]');
   if (current) {
     // Measured on screen, because each link sits in a positioned list item and its
@@ -155,7 +149,7 @@ export function menuBar({ activeId, isSearchOpen, onSearch }) {
   ]);
   track.addEventListener('scroll', () => updateArrows(bar, track), { passive: true });
   window.requestAnimationFrame(() => {
-    centreCurrent(track);
+    centerCurrent(track);
     updateArrows(bar, track);
   });
   return bar;

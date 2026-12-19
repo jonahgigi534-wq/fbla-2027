@@ -23,14 +23,16 @@ trading in Houston, Texas since 1967. Everything below belongs to them.
 | Six dish photographs                        | Their home page            | Four stand in for their category: omelettes, burgers, cream pies, and cakes   |
 | Bakery, cake, and mini pie photographs      | Their bakery page          | Category images                                                               |
 | 244 dish photographs                        | Their online ordering menu | Each shown on its own item, from `assets/img/menu`                            |
-| Twenty category photographs                 | Their online ordering menu | Shown for items that have no photograph of their own                          |
+| Category photographs                        | Their online ordering menu | Shown for items that have no photograph of their own                          |
 | Menu item names, descriptions, and prices   | Their online ordering menu | The catalog in `src/js/data/`                                                 |
 | Addresses, phone numbers, and opening hours | Their location pages       | `src/js/data/locations.js`                                                    |
 | Items marked out of stock                   | Their online ordering menu | Kept as the sold out items, so the inventory rules have real cases            |
 | Bakery doodle background pattern            | Their home page            | Behind the guest reviews on the home screen                                   |
+| Home page film, and a still from it         | Their home page            | Behind the headline on the home screen                                        |
 | Five guest reviews                          | Their home page            | Quoted in the review carousel, credited to the names they are published under |
 
-All image files are in `assets/img`. Copyright in the logo and in every photograph
+All image files are in `assets/img`, including the still, `hero-poster.webp`. The film
+is `assets/video/hero.mp4`. Copyright in the logo, the film, and every photograph
 except the free-license ones listed below remains with House of Pies.
 
 ### On the prices and the menu
@@ -40,13 +42,25 @@ this project was being built. They are **representative, not a live price list**
 they will drift as the restaurant changes its menu. Nothing here should be used to
 work out what a meal actually costs.
 
-### Why a real business rather than a made up one
+### Why a real business
 
 The assigned topic asks for a digital ordering system for a local business. Inventing
 a restaurant would have made every hard part easy: no awkward hours to model, no
 catering menu with a 48 hour rule, no items that are genuinely out of stock, and no
-six locations on three different schedules. Using a real one is the difference
-between the program handling real situations and only appearing to.
+six locations on three different schedules. A real one meant the program had to
+handle all of that.
+
+## Map data
+
+The streets, water, parks, creeks, airport runways, and their names on the Find a
+restaurant map come from **OpenStreetMap**. Map data © OpenStreetMap contributors,
+available under the Open Database License (ODbL 1.0). The map shows the same credit in
+its bottom corner.
+
+The data was downloaded once and saved; `scripts/build-houston-map.mjs` turns it into
+`src/js/data/houstonMap.js`, so the site never fetches map data and works offline. The
+outline of Texas and the highways drawn when the map is zoomed out are hand drawn for
+this project.
 
 ## Free-license photographs
 
@@ -150,7 +164,7 @@ for the one optional development tool.
 **AI model.** When AI answers are switched on, the Pie Assistant's replies are written
 by **Llama 3.3 70B**, made by Meta and used under the Llama 3.3 Community License, and
 reached through **OpenRouter**, which passes each request to a hosting company such as
-Groq. The assistant says "Built with Llama 3.3" whenever it is the one answering. The
+Groq. The assistant says "Built with Llama 3.3" whenever AI answers are switched on. The
 prompt it is given, the rules it answers under, and everything around it were written
 for this project; the model itself is theirs.
 

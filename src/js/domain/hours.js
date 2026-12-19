@@ -1,7 +1,7 @@
 /**
  * Opening hours logic: whether a restaurant is open, and when it opens next.
  *
- * The moment to check is passed in rather than read from the clock, so any hour of any
+ * The moment to check is passed in, not read from the clock, so any hour of any
  * day can be tested.
  *
  * Used by the open now badge on the home screen, the location picker, and the pickup
@@ -9,7 +9,7 @@
  */
 
 /** Minutes in a day. A closing time equal to this means midnight. */
-const MINUTES_PER_DAY = 1440;
+export const MINUTES_PER_DAY = 1440;
 
 /** Minutes in an hour. */
 const MINUTES_PER_HOUR = 60;
@@ -58,7 +58,7 @@ export function formatMinute(minute) {
 /**
  * Finds the next moment a closed restaurant will open.
  *
- * Looks at most a week ahead and returns null rather than looping forever.
+ * Looks at most a week ahead, then gives up and returns null.
  *
  * @param {object} location A location from data/locations.js.
  * @param {Date} moment The time to look forward from.

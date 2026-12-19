@@ -2,7 +2,7 @@
  * A row of buttons where exactly one is chosen, such as 7 days, 30 days, 90 days.
  *
  * Each button says whether it is pressed, so a screen reader hears "30 days, pressed"
- * rather than having to work it out from the colour.
+ * and does not have to work it out from the color.
  */
 
 import { el } from '../dom.js';
@@ -31,8 +31,10 @@ export function segmented({ label, choices, value, onSelect, focusKey, className
           type: 'button',
           'aria-pressed': String(choice.id === value),
           'data-focus-key': `${focusKey}-${choice.id}`,
-          onClick: () => {
-            if (choice.id !== value) {
+          // Read from the button, not from when it was built, since a screen can mark a
+          // different choice later without rebuilding the row.
+          onClick: (event) => {
+            if (event.currentTarget.getAttribute('aria-pressed') !== 'true') {
               onSelect(choice.id);
             }
           },

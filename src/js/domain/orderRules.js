@@ -8,6 +8,7 @@
 import { MINIMUM_PREP_MINUTES, SLOT_CAPACITY, bookingsInSlot } from './slots.js';
 import { DELIVERY_MINIMUM_CENTS } from './pricing.js';
 import { formatUSD } from './money.js';
+import { MINUTES_PER_DAY } from './hours.js';
 
 /** A result meaning the value works for this order. */
 const OK = { valid: true, message: null };
@@ -31,7 +32,7 @@ function fail(message) {
  * @param {object} location The chosen restaurant.
  * @returns {{valid: boolean, message: string|null}} The verdict.
  */
-export function isZipInDeliveryArea(zip, location) {
+export function checkDeliveryZip(zip, location) {
   if (location.deliveryZips.includes(String(zip).trim())) {
     return OK;
   }
@@ -47,7 +48,7 @@ export function isZipInDeliveryArea(zip, location) {
  * @param {string} orderTypeId 'pickup', 'delivery', or 'dine-in'.
  * @returns {{valid: boolean, message: string|null}} The verdict.
  */
-export function meetsDeliveryMinimum(goodsCents, orderTypeId) {
+export function checkDeliveryMinimum(goodsCents, orderTypeId) {
   if (orderTypeId !== 'delivery' || goodsCents >= DELIVERY_MINIMUM_CENTS) {
     return OK;
   }
@@ -60,13 +61,13 @@ export function meetsDeliveryMinimum(goodsCents, orderTypeId) {
 /**
  * Checks that a card has not already expired.
  *
- * A card is good through the last day of its expiry month.
+ * A card is good through the last day of its expiration month.
  *
  * @param {string} expiry An MM/YY string that has already passed validateExpiryFormat.
  * @param {Date} now The current moment.
  * @returns {{valid: boolean, message: string|null}} The verdict.
  */
-export function isCardStillValid(expiry, now) {
+export function checkCardExpiration(expiry, now) {
   const [monthText, yearText] = String(expiry).trim().split('/');
   const month = Number(monthText);
   const year = 2000 + Number(yearText);
@@ -79,7 +80,7 @@ export function isCardStillValid(expiry, now) {
 }
 
 /**
- * Checks that a chosen collection time actually works.
+ * Checks that a chosen pickup or delivery time works.
  *
  * A well formed time can still be in the past, too soon for the kitchen, too soon for a
  * catering item, or full, and each gets its own message.
@@ -92,25 +93,25 @@ export function isCardStillValid(expiry, now) {
  * @param {object[]} options.orders Orders already placed, for the capacity check.
  * @returns {{valid: boolean, message: string|null}} The verdict.
  */
-export function isSlotUsable({ slot, location, now, leadTimeHours = 0, orders = [] }) {
+export function checkSlot({ slot, location, now, leadTimeHours = 0, orders = [] }) {
   if (!slot) {
-    return fail('Please choose a collection time.');
+    return fail('Please choose a time.');
   }
 
   const minutesFromNow =
-    slot.dayOffset * 1440 + slot.minute - (now.getHours() * 60 + now.getMinutes());
+    slot.dayOffset * MINUTES_PER_DAY + slot.minute - (now.getHours() * 60 + now.getMinutes());
 
   if (minutesFromNow < 0) {
     return fail('That time has already passed. Please choose a later one.');
   }
   if (minutesFromNow < MINIMUM_PREP_MINUTES) {
     return fail(
-      `Collection has to be at least ${MINIMUM_PREP_MINUTES} minutes out. The kitchen needs time to cook your order.`
+      `The earliest time is ${MINIMUM_PREP_MINUTES} minutes from now. The kitchen needs time to cook your order.`
     );
   }
   if (leadTimeHours > 0 && minutesFromNow < leadTimeHours * 60) {
     return fail(
-      `Your order has an item that needs ${leadTimeHours} hours notice, so the earliest collection is ${leadTimeHours} hours from now.`
+      `Your order has an item that needs ${leadTimeHours} hours' notice, so the earliest time is ${leadTimeHours} hours from now.`
     );
   }
 
@@ -140,7 +141,7 @@ export function isSlotUsable({ slot, location, now, leadTimeHours = 0, orders = 
  * @param {number} currentTotalCents What the order comes to right now.
  * @returns {{valid: boolean, message: string|null}} The verdict.
  */
-export function isBudgetCapUsable(capCents, currentTotalCents) {
+export function checkBudgetCap(capCents, currentTotalCents) {
   if (capCents === null) {
     return OK;
   }
@@ -162,7 +163,7 @@ export function isBudgetCapUsable(capCents, currentTotalCents) {
  * @param {string} endDate An ISO date such as '2026-06-30'.
  * @returns {{valid: boolean, message: string|null}} The verdict.
  */
-export function isDateRangeUsable(startDate, endDate) {
+export function checkDateRange(startDate, endDate) {
   if (!startDate || !endDate) {
     return fail('Please choose both a start date and an end date.');
   }

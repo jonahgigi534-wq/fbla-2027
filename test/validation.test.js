@@ -25,6 +25,12 @@ test('accepts a name with an apostrophe or a hyphen', () => {
   assert.equal(validateName('Anne-Marie').valid, true);
 });
 
+test('accepts names written with accents', () => {
+  assert.equal(validateName('José Ramírez').valid, true);
+  assert.equal(validateName('Nguyễn Văn An').valid, true);
+  assert.equal(validateName('Zoë').valid, true);
+});
+
 test('rejects an empty, too short, or numeric name', () => {
   assert.equal(validateName('').valid, false);
   assert.equal(validateName('J').valid, false);
@@ -89,7 +95,7 @@ test('a failed checksum says a digit is probably mistyped', () => {
   assert.match(result.message, /checksum/);
 });
 
-test('expiry has to be MM slash YY with a real month', () => {
+test('an expiration date has to be MM slash YY with a real month', () => {
   assert.equal(validateExpiryFormat('04/29').valid, true);
   assert.equal(validateExpiryFormat('13/29').valid, false);
   assert.equal(validateExpiryFormat('00/29').valid, false);

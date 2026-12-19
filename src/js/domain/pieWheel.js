@@ -14,7 +14,7 @@ export const FULL_TURN = 360;
 /**
  * Wraps a number into the range 0 up to, but not including, the modulus.
  *
- * JavaScript's % keeps the sign of the left side, so -1 % 8 is -1 rather than 7.
+ * JavaScript's % keeps the sign of the left side, so -1 % 8 is -1, not 7.
  *
  * @param {number} value Any number.
  * @param {number} modulus A positive number.
@@ -96,7 +96,7 @@ export function snapRotation(rotation, count) {
 
 /**
  * Puts an angle on the same lap as a reference, so 10 degrees near a rotation of 725
- * reads as 730 rather than jumping two turns back.
+ * reads as 730 instead of jumping two turns back.
  *
  * @param {number} angle An angle in degrees, often only known up to a full turn.
  * @param {number} reference The rotation it should land close to.

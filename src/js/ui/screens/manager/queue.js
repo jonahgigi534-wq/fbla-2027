@@ -7,21 +7,25 @@
 import { el, emptyState, render } from '../../dom.js';
 import { showResult } from '../../components/toast.js';
 import { managerTabs, withManagerAccess } from './shell.js';
-import { getState } from '../../../app/store.js';
+import { getState, orderTypeLabel } from '../../../app/store.js';
 import { advanceOrder, cancelOrder } from '../../../app/orderActions.js';
 import { navigate } from '../../../app/router.js';
 import { findLocation } from '../../../data/locations.js';
-import { CANCELED, canCancel, nextStatus } from '../../../domain/orders.js';
+import { canCancel, nextStatus } from '../../../domain/orders.js';
 import { formatUSD } from '../../../domain/money.js';
+import { statusBadge } from '../../components/statusBadge.js';
 
-/** Badge color for each status. */
-const STATUS_TONE = {
-  Received: 'info',
-  Baking: 'warning',
-  Ready: 'success',
-  Complete: '',
-  [CANCELED]: 'danger',
-};
+/**
+ * Cancels an order once the staff member confirms it, since a cancel cannot be undone.
+ *
+ * @param {number} orderNumber The order to cancel.
+ * @returns {void}
+ */
+function confirmCancel(orderNumber) {
+  if (window.confirm(`Cancel order ${orderNumber}? This cannot be undone.`)) {
+    showResult(cancelOrder(orderNumber));
+  }
+}
 
 /**
  * Builds one ticket in the queue.
@@ -41,7 +45,7 @@ function ticket(order) {
           el('h3', { text: `Order ${order.orderNumber}` }),
           el('p', {
             class: 'muted',
-            text: `${location.name} · ${order.orderTypeId} · ${order.slotLabel}`,
+            text: `${location.name} · ${orderTypeLabel(order.orderTypeId)} · ${order.slotLabel}`,
           }),
           el('p', {
             class: 'muted',
@@ -49,10 +53,7 @@ function ticket(order) {
           }),
         ]),
         el('div', { class: 'ticket__right' }, [
-          el('span', {
-            class: `badge ${STATUS_TONE[order.status] ? `badge--${STATUS_TONE[order.status]}` : ''}`,
-            text: order.status,
-          }),
+          statusBadge(order.status),
           el('p', { class: 'price', text: formatUSD(order.totals.total) }),
         ]),
       ]),
@@ -84,7 +85,7 @@ function ticket(order) {
               {
                 class: 'button button--secondary button--small',
                 type: 'button',
-                onClick: () => showResult(cancelOrder(order.orderNumber)),
+                onClick: () => confirmCancel(order.orderNumber),
               },
               'Cancel'
             )
@@ -114,17 +115,16 @@ export function renderManagerQueue(container) {
     const live = getState().orders.filter((order) => !order.isSeeded);
 
     render(container, [
+      managerTabs('/manager/queue'),
       el('div', { class: 'page-head' }, [
         el('h1', { text: 'Order queue' }),
         el('p', {
           class: 'page-head__lede',
-          text: 'Orders placed in this session. Ninety days of past orders sit in Reports.',
+          text: 'Orders placed on this device. Ninety days of past orders are in Reports.',
         }),
       ]),
-      managerTabs('/manager/queue'),
       live.length === 0
         ? emptyState({
-            icon: '\u{1F373}',
             title: 'Nothing in the queue',
             body: 'Orders placed on the customer side show up here the moment they are submitted.',
             action: { label: 'Go and place one', onClick: () => navigate('/menu') },

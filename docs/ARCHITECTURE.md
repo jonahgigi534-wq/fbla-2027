@@ -21,26 +21,26 @@ Dependencies point one way only:
 
 **Nothing in `domain/` imports from `ui/` or `app/`.**
 
-That single rule is what makes the rest possible. Because the logic never touches the
-DOM, the state, or the clock, every function in it can be called straight from a test
-with no browser and no setup. It is also the rule most easily broken by accident when
-a screen needs one more helper, so `npm run check` enforces it rather than trusting
-anyone to remember.
+Because the logic never touches the page or the saved state, any function in it can be
+called straight from a test with no browser and no setup. It is also the rule most
+easily broken by accident, when a screen needs one more helper, so `npm run check`
+enforces it.
 
 ## Why the logic is pure
 
-Every function in `domain/` takes what it needs as arguments and returns a value.
-Nothing reads global state and nothing reads the clock.
+A function in `domain/` takes what it needs as arguments and returns a value. Nothing
+in it reads the page or the saved state, and only two read the clock: `createLine` in
+`cart.js` uses it to give each new cart line its own id, and `daysAgo` counts back
+from today when it is not given a date.
 
-That last part matters more than it sounds. "Is this card expired", "has this
-collection time passed", and "is Katy open at three in the morning on a Saturday" are
-all questions with a right answer that depends on when you ask. Passing the moment in
-as an argument turns each of them into a test that runs in a millisecond, instead of
-something that can only be confirmed by waiting until Saturday.
+"Is this card expired", "has this pickup time passed", and "is Katy open at three in
+the morning on a Saturday" all have a right answer that depends on when you ask. So the
+rules that answer them take the moment as an argument, and each one becomes a test that
+runs in a millisecond. Checking Katy does not mean waiting until Saturday.
 
 ## How a click becomes a saved order
 
-1. A screen in `ui/` calls a function in `app/actions.js`.
+1. A screen in `ui/` calls a function in `app/actions.js` or `app/orderActions.js`.
 2. That function asks `domain/` whether the change is allowed. Adding to a cart goes
    through `checkAvailability`, which counts the cart as well as the shelf.
 3. If allowed, it calls `update()` on `app/store.js` with a function describing the
@@ -49,9 +49,10 @@ something that can only be confirmed by waiting until Saturday.
    through `app/storage.js`, and tells every subscriber.
 5. `main.js` is subscribed, so it redraws the current screen from the new state.
 
-Placing an order does four things in that single update: records the order, takes the
-stock off the shelf, empties the cart, and moves the order number on. Doing them
-together means no screen can ever catch the program half way through.
+Placing an order is one update. It records the order, takes the stock off the shelf,
+empties the cart along with its promo code and spending limit, and moves the order
+number on. Doing it all at once means no screen can ever catch the program half way
+through.
 
 ## Money
 
@@ -63,21 +64,20 @@ a row, and on floating point it reliably produces totals like `24.31000000000000
 Working in integers means the arithmetic is exact and rounding happens once, on
 purpose, in `domain/money.js`.
 
-The order of operations is also a decision rather than an accident. The discount comes
-off **before** tax is worked out, because taxing the full price and discounting
-afterwards overcharges the customer. `domain/pricing.js` states the sequence at the
-top of the file and the tests pin it.
+The order of those steps was chosen on purpose. The discount comes off **before** tax
+is worked out, because taxing the full price and discounting afterwards overcharges the
+customer. `domain/pricing.js` lists the steps at the top of the file, and the tests pin
+them.
 
 ## Saving
 
 `app/storage.js` wraps every read and write in a try/catch and falls back to an
 in-memory object when the browser refuses.
 
-That is not defensive habit. The offline build is opened from a `file://` address,
-where several browsers block `localStorage` outright, and a private window or a
-locked down school laptop does the same. When it happens the program keeps working
-and shows a banner saying the history will not survive closing the tab, which is
-better than appearing to save and quietly not.
+The offline build is opened from a `file://` address, where several browsers block
+`localStorage` outright, and a private window or a locked down school laptop does the
+same. When it happens the program keeps working and shows a banner saying the history
+will not survive closing the tab.
 
 Saved data carries a schema version. Anything from a different version is discarded
 rather than guessed at, so stale data from an earlier build cannot corrupt a run.
@@ -91,8 +91,9 @@ server to answer it, and the offline build has none.
 
 The router guarantees four things, because all four are things a judge will try: Back
 and Forward move between screens rather than leaving the program, refreshing returns
-to the same screen, Back closes an open dialog instead of navigating out from behind
-it, and an address matching nothing lands on a real Not Found screen with a way home.
+to the same screen, Back closes a full screen dialog (the assistant, on a phone)
+instead of navigating out from behind it, and an address matching nothing lands on a
+real Not Found screen with a way home.
 
 ## Item photos
 
@@ -115,18 +116,21 @@ entries exist for the same reason: a drawn tile beats a picture of a different d
 
 ## The offline build
 
-`npm run build` inlines the fifty-odd modules into one file, because browsers refuse
-ES module imports on a `file://` page.
+`npm run build` inlines every module into one file, because browsers refuse ES module
+imports on a `file://` page.
 
 Each module keeps its own scope through a small registry rather than being flattened
 into one. Several modules independently define helpers with the same names: two
-export `normalize`, two export `describeStatus`, and several declare a local `fail`.
-One shared scope would silently pick a winner.
+export `normalize`, two declare a local `fail`, and three have their own
+`prefersStill`. One shared scope would silently pick a winner.
 
 Photographs stay as separate files beside the HTML. Images load fine from `file://`,
-unlike modules, and inlining four megabytes of them as base64 would triple the size of
-the document for nothing.
+unlike modules, and inlining them as base64 would turn a small file into a huge one
+for nothing.
 
-The build refuses to write a file containing a surviving `import`, a `fetch` call, or
-any remote address. Each of those fails silently on a `file://` page, and finding out
-during a presentation is not the time.
+The build refuses to write a file that still has an `import` in it. It also checks the
+network: only `app/aiClient.js` may call `fetch`, and the only web address allowed is
+OpenRouter's, apart from names under `http://www.w3.org/` such as the SVG label, which
+are never fetched. An import left in the file stops a `file://` page from running at
+all, and a network call fails the moment the wifi does. The AI call is allowed because
+the assistant answers from the device when it fails.

@@ -7,12 +7,14 @@
 
 import { findItemsNamed } from '../domain/assistant.js';
 import { formatUSD } from '../domain/money.js';
-import { customerOrders } from '../domain/orders.js';
+import { countOf } from '../domain/words.js';
+import { customerOrders, describeOrderStatus } from '../domain/orders.js';
 import { allergenAnswerFor, dietAnswerFor } from './assistantDishAnswers.js';
 import { DELIVERY_MINIMUM_CENTS, FREE_DELIVERY_THRESHOLD_CENTS } from '../domain/pricing.js';
 import { describeStatus } from '../domain/hours.js';
 import { DAY_NAMES, LOCATIONS } from './locations.js';
 import { PROMOS } from './promos.js';
+import { SITE_PATHS, routeSteps, routeTo } from './sitePaths.js';
 
 /** How many items to name before summarising the rest. */
 const MAX_LISTED = 6;
@@ -37,6 +39,32 @@ const LIGHTER_PICKS = [
 function reply(text, extras = {}) {
   return { text, items: extras.items ?? [], links: extras.links ?? [] };
 }
+
+/** The screen to offer as a link, by the first step of a route. */
+const ROUTE_LINKS = [
+  { starts: 'the bag icon', link: { label: 'Open your cart', path: '/cart' } },
+  { starts: 'Menu', link: { label: 'Open the menu', path: '/menu' } },
+  { starts: 'Help', link: { label: 'Open the help center', path: '/help' } },
+  { starts: 'Order now', link: { label: 'Find a restaurant', path: '/locations' } },
+  { starts: 'Staff', link: { label: 'Open the staff area', path: '/manager' } },
+];
+
+/**
+ * One intent per route that has words to find it by, answering with the route itself.
+ * A how-to question gets "Go to X > Y > Z" whether or not the AI is switched on.
+ */
+const ROUTE_INTENTS = SITE_PATHS.filter((path) => (path.phrases ?? []).length > 0).map((path) => {
+  const steps = routeSteps(path);
+  const link = ROUTE_LINKS.find((entry) => steps.startsWith(entry.starts))?.link;
+  return {
+    id: `route-${path.task.toLowerCase().replace(/[^a-z]+/g, '-')}`,
+    label: path.task,
+    isSuggested: false,
+    phrases: path.phrases,
+    keywords: path.keywords,
+    answer: () => reply(`Go to ${steps}.`, { links: link ? [link] : [] }),
+  };
+});
 
 /** Every intent the assistant handles. */
 export const INTENTS = [
@@ -112,7 +140,7 @@ export const INTENTS = [
         .join(', ');
       const rest = gone.length - Math.min(gone.length, MAX_LISTED);
       return reply(
-        `${gone.length} items are sold out today: ${names}${rest > 0 ? `, and ${rest} more` : ''}. Open any of them for something similar that is still available.`,
+        `${countOf(gone.length, 'item is', 'items are')} sold out today: ${names}${rest > 0 ? `, and ${rest} more` : ''}. Open any of them for something similar that is still available.`,
         { items: gone.slice(0, 3) }
       );
     },
@@ -166,15 +194,17 @@ export const INTENTS = [
       const live = customerOrders(orders);
       if (live.length === 0) {
         return reply(
-          'You have not placed an order yet in this session. Once you do, it shows up here and at the bottom of your cart with a live status.',
+          'You have not placed an order yet. Once you do, it shows up here and at the bottom of your cart with a live status.',
           {
             links: [{ label: 'Browse the menu', path: '/menu' }],
           }
         );
       }
       const latest = live[0];
+      // A sample order finished long ago, so only a live one gets its time read out.
+      const time = latest.isSeeded ? '' : ` It is set for ${latest.slotLabel}.`;
       return reply(
-        `Your most recent order is number ${latest.orderNumber}, currently ${latest.status}, for collection at ${latest.slotLabel}.`,
+        `Your most recent order is number ${latest.orderNumber}. ${describeOrderStatus(latest)}${time}`,
         {
           links: [
             { label: `Open order ${latest.orderNumber}`, path: `/order/${latest.orderNumber}` },
@@ -282,7 +312,7 @@ export const INTENTS = [
     answer: ({ items }) => {
       const catering = items.filter((item) => item.sectionId === 'catering');
       return reply(
-        `Yes. There are ${catering.length} catering items, from breakfast trays to full size pies and custom cakes with a message written on top. Everything on that menu needs 48 hours notice, and checkout will not let you pick a collection time sooner than that.`,
+        `Yes. There are ${catering.length} catering items, from breakfast trays to full size pies and custom cakes with a message written on top. Everything on that menu needs 48 hours’ notice, and checkout will not let you pick a time sooner than that.`,
         {
           items: catering.filter((item) => item.id.startsWith('custom-')).slice(0, 2),
           links: [{ label: 'See the catering menu', path: '/menu/special-orders' }],
@@ -298,10 +328,12 @@ export const INTENTS = [
     keywords: ['promo', 'discount', 'code', 'deal', 'offer', 'coupon', 'sale'],
     answer: () =>
       reply(
-        `There are ${PROMOS.length} codes running: ${PROMOS.map((promo) => `${promo.code} for ${promo.description.toLowerCase()}`).join(', ')}. Enter one in your cart and the discount comes off before tax is worked out.`,
+        `There are ${PROMOS.length} codes running: ${PROMOS.map((promo) => `${promo.code} for ${promo.description.toLowerCase()}`).join(', ')}. To use one, go to ${routeTo('Use a promo code')}. The discount comes off before tax is worked out.`,
         { links: [{ label: 'Apply a code', path: '/cart' }] }
       ),
   },
+  // Before how-to-order, so "how do i order the same thing again" ties go to the route.
+  ...ROUTE_INTENTS,
   {
     id: 'how-to-order',
     label: 'How do I order?',
@@ -311,7 +343,7 @@ export const INTENTS = [
     keywords: ['order', 'ordering', 'checkout', 'work', 'works', 'use', 'start'],
     answer: () =>
       reply(
-        'Pick a restaurant on the Find a restaurant map, add what you want from the menu, then open your cart to choose pickup or delivery and check out. You can set a spending limit before you check out, and change or cancel an order afterwards until the kitchen starts cooking.',
+        `First pick a restaurant: ${routeTo('Choose the restaurant')}. Then add food: ${routeTo('Add one of something quickly')}. Then check out: ${routeTo('Check out')}. You can change or cancel afterwards until the kitchen starts.`,
         {
           links: [
             { label: 'Browse the menu', path: '/menu' },
@@ -350,7 +382,7 @@ export const INTENTS = [
     answer: ({ budgetCapCents }) =>
       reply(
         budgetCapCents === null
-          ? 'Yes. Set an amount in your cart and you are warned as you approach it, checkout stops if you go over, and you are told which item to remove to get back under.'
+          ? `Yes. Go to ${routeTo('Set a spending limit')}. You are warned as you get close, checkout stops if you go over, and you are told which item to remove to get back under.`
           : `Your limit is set to ${formatUSD(budgetCapCents)}. The cart shows how much of it is left.`,
         { links: [{ label: 'Set a limit', path: '/cart' }] }
       ),
@@ -384,7 +416,7 @@ export const INTENTS = [
     keywords: ['hi', 'hello', 'hey', 'howdy'],
     answer: () =>
       reply(
-        'Hi there! Ask me what is vegetarian, what is sold out, when a restaurant is open, or where your order has got to.'
+        'Hello. Ask me what is vegetarian, what is sold out, when a restaurant is open, or where your order is.'
       ),
   },
 ];

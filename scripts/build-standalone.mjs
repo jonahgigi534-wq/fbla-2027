@@ -259,10 +259,10 @@ async function build() {
   await mkdir(dirname(OUTPUT), { recursive: true });
   await writeFile(OUTPUT, built, 'utf8');
 
-  // Photographs travel beside the file rather than inside it. Images load fine from
-  // a file:// page, unlike modules, and inlining four megabytes of them as base64
-  // would triple the size of the document for nothing. The dist folder is what gets
-  // copied onto the presenting laptop, so the pictures have to be in it.
+  // Photographs and the home page film travel beside the file rather than inside it.
+  // Both load fine from a file:// page, unlike modules, and inlining them as base64
+  // would make the document many times larger for nothing. The dist folder is what
+  // gets copied onto the presenting laptop, so the assets have to be in it.
   await cp(join(ROOT, 'assets'), join(ROOT, 'dist', 'assets'), { recursive: true });
 
   const sizeKb = Math.round(Buffer.byteLength(built, 'utf8') / 1024);

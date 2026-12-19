@@ -44,6 +44,19 @@ export function el(tag, attributes = {}, children = []) {
 }
 
 /**
+ * Moves an element laid over a drawing to a spot, in pixels from its container's top
+ * left corner. A transform moves it without laying out the page again, which matters
+ * when a map moves every pin and name on every frame.
+ *
+ * @param {HTMLElement} node The element.
+ * @param {{x: number, y: number}} spot Where it goes.
+ * @returns {void}
+ */
+export function placeAt(node, spot) {
+  node.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
+}
+
+/**
  * Replaces everything inside a container with new content.
  *
  * Null children are dropped, so a screen can write a conditional child inline.
@@ -63,15 +76,13 @@ export function render(container, content) {
  * Builds the empty state shown when a list has nothing in it.
  *
  * @param {object} options Content for the empty state.
- * @param {string} options.icon A single emoji shown above the title.
  * @param {string} options.title What the situation is, in a few words.
  * @param {string} options.body One sentence on what to do about it.
  * @param {{label: string, onClick: Function}} [options.action] Optional way out.
  * @returns {HTMLElement} The empty state element.
  */
-export function emptyState({ icon, title, body, action }) {
+export function emptyState({ title, body, action }) {
   return el('div', { class: 'empty-state' }, [
-    el('div', { class: 'empty-state__icon', 'aria-hidden': 'true', text: icon }),
     // A heading, because on a page like Not Found it is the only one there is, and a
     // screen reader user jumping between headings would otherwise find nothing.
     el('h2', { class: 'empty-state__title', text: title }),
@@ -83,7 +94,7 @@ export function emptyState({ icon, title, body, action }) {
 }
 
 /**
- * Builds a coloured message banner.
+ * Builds a colored message banner.
  *
  * @param {string} tone One of 'info', 'warning', 'danger', or 'success'.
  * @param {string} title Bold first line.
@@ -127,7 +138,8 @@ export function svgEl(tag, attributes = {}, children = []) {
  *
  * Redrawing replaces the elements, which would otherwise drop focus to the top of the
  * page after every press. Elements that should keep focus carry a data-focus-key, and
- * the new element with the same key is focused afterwards.
+ * the new element with the same key is focused afterwards. One the redraw left in place
+ * is not focused again: in a date box that would throw away the digit just typed.
  *
  * @param {Function} redraw Rebuilds part of the page.
  * @returns {void}
@@ -135,7 +147,8 @@ export function svgEl(tag, attributes = {}, children = []) {
 export function keepFocus(redraw) {
   const key = document.activeElement?.getAttribute?.('data-focus-key');
   redraw();
-  if (key) {
-    document.querySelector(`[data-focus-key="${key}"]`)?.focus({ preventScroll: true });
+  const target = key ? document.querySelector(`[data-focus-key="${key}"]`) : null;
+  if (target && target !== document.activeElement) {
+    target.focus({ preventScroll: true });
   }
 }

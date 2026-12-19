@@ -20,10 +20,13 @@
  * Every amount is a whole number of cents. See domain/money.js for why.
  */
 
-import { clampToZero, percentOfCents, roundCents, sumCents } from './money.js';
+import { clampToZero, formatUSD, percentOfCents, roundCents, sumCents } from './money.js';
 
 /** Houston combined state and local sales tax, 8.25 percent, in basis points. */
-const SALES_TAX_BASIS_POINTS = 825;
+export const SALES_TAX_BASIS_POINTS = 825;
+
+/** The tax line's label, built from the rate so a receipt never names a different one. */
+export const SALES_TAX_LABEL = `Sales tax, ${SALES_TAX_BASIS_POINTS / 100}%`;
 
 /** Flat delivery charge before any threshold is applied. */
 export const DELIVERY_FEE_CENTS = 499;
@@ -61,16 +64,17 @@ export function subtotalCents(lines) {
  * Works out what a promo code takes off a subtotal.
  *
  * A percentage promo can have a cap so a large order does not give away more than
- * the restaurant intended, and either kind can require a minimum spend. A discount
+ * the restaurant intended, and any kind can require a minimum spend. A discount
  * is never allowed to exceed the subtotal, because money owed back to the customer
- * is not a thing this program can do.
+ * is not a thing this program can do. A delivery promo takes nothing off the food.
+ * It covers the delivery fee instead, in calculateOrderTotals.
  *
  * @param {number} subtotal The subtotal in cents.
  * @param {object|null} promo A promo from data/promos.js, or null for none.
  * @returns {number} The discount in cents, which is 0 when no promo applies.
  */
 export function discountCents(subtotal, promo) {
-  if (!promo || subtotal < promo.minimumSpendCents) {
+  if (!promo || promo.kind === 'delivery' || subtotal < promo.minimumSpendCents) {
     return 0;
   }
   const raw =
@@ -108,17 +112,22 @@ export function deliveryFeeCents(orderTypeId, goodsCents) {
  * @param {object|null} [options.promo] An applied promo from data/promos.js.
  * @param {number} [options.tipBasisPoints] Tip rate, where 10000 is 100 percent.
  * @param {number|null} [options.tipCents] A typed tip amount, which wins over the rate.
- * @returns {object} subtotal, discount, goods, deliveryFee, taxableBase, tax, tip,
- *   and total, all in whole cents.
+ * @returns {object} subtotal, discount, goods, deliveryFee, deliveryFeeCovered,
+ *   taxableBase, tax, tip, and total, all in whole cents.
  */
 export function calculateOrderTotals(lines, options = {}) {
   const orderTypeId = options.orderTypeId ?? 'pickup';
   const tipBasisPoints = options.tipBasisPoints ?? 0;
+  const promo = options.promo ?? null;
 
   const subtotal = subtotalCents(lines);
-  const discount = discountCents(subtotal, options.promo ?? null);
+  const discount = discountCents(subtotal, promo);
   const goods = clampToZero(subtotal - discount);
-  const deliveryFee = deliveryFeeCents(orderTypeId, goods);
+  const usualFee = deliveryFeeCents(orderTypeId, goods);
+  // A delivery code covers the fee and leaves the food at full price, so the tax and
+  // the free delivery threshold are worked out on what the food really costs.
+  const isFeeCovered = promo?.kind === 'delivery' && subtotal >= promo.minimumSpendCents;
+  const deliveryFee = isFeeCovered ? 0 : usualFee;
   const taxableBase = goods + deliveryFee;
   const tax = percentOfCents(taxableBase, SALES_TAX_BASIS_POINTS);
 
@@ -134,9 +143,28 @@ export function calculateOrderTotals(lines, options = {}) {
     discount,
     goods,
     deliveryFee,
+    deliveryFeeCovered: usualFee - deliveryFee,
     taxableBase,
     tax,
     tip,
     total: goods + deliveryFee + tax + tip,
   };
+}
+
+/**
+ * Says why a saved promo is not taking anything off yet.
+ *
+ * @param {object} promo A promo from data/promos.js.
+ * @param {number} subtotal The subtotal in cents.
+ * @param {string} orderTypeId 'pickup', 'delivery', or 'dine-in'.
+ * @returns {string|null} A sentence for the customer, or null when the promo is working.
+ */
+export function promoWaitingReason(promo, subtotal, orderTypeId) {
+  if (subtotal < promo.minimumSpendCents) {
+    return `It comes off once the order reaches ${formatUSD(promo.minimumSpendCents)}.`;
+  }
+  if (promo.kind === 'delivery' && orderTypeId !== 'delivery') {
+    return 'It covers the delivery fee, so it only changes a delivery order.';
+  }
+  return null;
 }

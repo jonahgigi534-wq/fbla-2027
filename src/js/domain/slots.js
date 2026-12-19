@@ -1,19 +1,20 @@
 /**
  * Pickup time slots, and the capacity limit on each one.
  *
- * Each fifteen minute slot holds a fixed number of orders, so collection spreads across
+ * Each fifteen minute slot holds a fixed number of orders, so pickups spread across
  * the hour instead of queuing at the counter.
  */
 
-import { MINUTES_PER_DAY } from '../data/locations.js';
+import { MINUTES_PER_DAY } from './hours.js';
+import { CANCELED } from './orders.js';
 
 /** Slots are offered on the quarter hour. */
-const SLOT_MINUTES = 15;
+export const SLOT_MINUTES = 15;
 
 /** How many orders one slot can hold at a single restaurant. */
 export const SLOT_CAPACITY = 4;
 
-/** Minutes the kitchen needs before the earliest everyday order can be collected. */
+/** Minutes the kitchen needs before the earliest everyday order is ready. */
 export const MINIMUM_PREP_MINUTES = 20;
 
 /** How far ahead the picker offers times. */
@@ -58,7 +59,7 @@ export function formatSlot(minute) {
 export function bookingsInSlot(orders, locationId, slotKey) {
   return orders.filter(
     (order) =>
-      order.locationId === locationId && order.slotKey === slotKey && order.status !== 'Canceled'
+      order.locationId === locationId && order.slotKey === slotKey && order.status !== CANCELED
   ).length;
 }
 
@@ -77,10 +78,23 @@ function slotKeyFor(day, minute) {
 }
 
 /**
- * Builds the list of collection times to offer a customer.
+ * Names the day of the week, the way a slot on a later day is labeled.
+ *
+ * The label is saved on the order, so it names the day. "Tomorrow" would be wrong by
+ * the time anyone read the receipt.
+ *
+ * @param {Date} day Any moment on that day.
+ * @returns {string} A short name such as 'Wed'.
+ */
+function weekdayOf(day) {
+  return day.toLocaleDateString('en-US', { weekday: 'short' });
+}
+
+/**
+ * Builds the list of pickup and delivery times to offer a customer.
  *
  * The first slot allows for both kitchen prep time and the slowest item's notice. Times
- * outside opening hours are left out rather than grayed.
+ * outside opening hours are left out.
  *
  * @param {object} options What is being scheduled.
  * @param {object} options.location The chosen restaurant.
@@ -115,7 +129,10 @@ export function buildSlots({ location, now, leadTimeHours = 0, orders = [] }) {
         minute: minuteOfDay,
         dayOffset,
         key,
-        label: formatSlot(minuteOfDay) + (dayOffset > 0 ? ` (+${dayOffset}d)` : ''),
+        label:
+          dayOffset === 0
+            ? formatSlot(minuteOfDay)
+            : `${weekdayOf(day)} ${formatSlot(minuteOfDay)}`,
         isFull: taken >= SLOT_CAPACITY,
         remaining: Math.max(SLOT_CAPACITY - taken, 0),
       });

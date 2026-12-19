@@ -14,7 +14,7 @@ import { formatUSD } from '../../domain/money.js';
 import { daysAgo } from '../../domain/localDates.js';
 
 /** How many favorites to name. */
-const FAVOURITES_SHOWN = 5;
+const FAVORITES_SHOWN = 5;
 
 /** Ranges the customer can look at. */
 const RANGES = [
@@ -48,7 +48,7 @@ function tile(label, value, note) {
  * @param {object[]} favorites Rows from a report grouped by item.
  * @returns {HTMLElement} The table, or a note when there is nothing in range.
  */
-function favouritesTable(favorites) {
+function favoritesTable(favorites) {
   if (favorites.length === 0) {
     return el('p', { class: 'muted', text: 'No orders in this range. Try a longer one.' });
   }
@@ -110,7 +110,6 @@ export function renderSpending(container) {
       render(
         container,
         emptyState({
-          icon: '\u{1F4CA}',
           title: 'Nothing to summarize yet',
           body: 'Once you have ordered a few times this shows what you have spent and what you keep coming back for.',
           action: { label: 'Browse the menu', onClick: () => navigate('/menu') },
@@ -123,7 +122,7 @@ export function renderSpending(container) {
     const options = { startDate: daysAgo(range.days - 1), endDate: daysAgo(0) };
     const byItem = buildReport(mine, { ...options, groupBy: 'item' });
     const totals = buildReport(mine, { ...options, groupBy: 'day' }).totals;
-    const favorites = sortRows(byItem.rows, 'units').slice(0, FAVOURITES_SHOWN);
+    const favorites = sortRows(byItem.rows, 'units').slice(0, FAVORITES_SHOWN);
 
     render(container, [
       el('div', { class: 'page-head' }, [
@@ -167,7 +166,7 @@ export function renderSpending(container) {
 
       el('section', { class: 'section' }, [
         el('div', { class: 'section__head' }, [el('h2', { text: 'What you order most' })]),
-        favouritesTable(favorites),
+        favoritesTable(favorites),
       ]),
 
       el('div', { class: 'recent-orders__actions' }, [

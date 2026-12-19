@@ -15,6 +15,7 @@ import {
   calculateOrderTotals,
   deliveryFeeCents,
   discountCents,
+  promoWaitingReason,
   subtotalCents,
 } from '../src/js/domain/pricing.js';
 
@@ -61,6 +62,35 @@ test('ignores a promo when the order is below its minimum', () => {
 test('never discounts more than the order is worth', () => {
   const promo = { kind: 'amount', amountCents: 1000, minimumSpendCents: 0 };
   assert.equal(discountCents(150, promo), 150);
+});
+
+test('a delivery code covers the fee and leaves the food at full price', () => {
+  const promo = { kind: 'delivery', minimumSpendCents: 2500 };
+  const lines = [{ priceCents: 3000, quantity: 1 }];
+  const totals = calculateOrderTotals(lines, { orderTypeId: 'delivery', promo });
+  assert.equal(totals.discount, 0);
+  assert.equal(totals.goods, 3000);
+  assert.equal(totals.deliveryFee, 0);
+  assert.equal(totals.deliveryFeeCovered, DELIVERY_FEE_CENTS);
+  assert.equal(totals.total, 3000 + totals.tax);
+});
+
+test('a delivery code changes nothing on a pickup order', () => {
+  const promo = { kind: 'delivery', minimumSpendCents: 2500 };
+  const lines = [{ priceCents: 3000, quantity: 1 }];
+  assert.deepEqual(
+    calculateOrderTotals(lines, { orderTypeId: 'pickup', promo }),
+    calculateOrderTotals(lines, { orderTypeId: 'pickup' })
+  );
+});
+
+test('a saved code says why it is not taking anything off yet', () => {
+  const needsThirty = { kind: 'percent', basisPoints: 1000, minimumSpendCents: 3000 };
+  const deliveryOnly = { kind: 'delivery', minimumSpendCents: 0 };
+  assert.match(promoWaitingReason(needsThirty, 2000, 'pickup'), /\$30\.00/);
+  assert.match(promoWaitingReason(deliveryOnly, 2000, 'pickup'), /delivery order/);
+  assert.equal(promoWaitingReason(needsThirty, 3000, 'pickup'), null);
+  assert.equal(promoWaitingReason(deliveryOnly, 2000, 'delivery'), null);
 });
 
 test('charges delivery only on delivery orders', () => {

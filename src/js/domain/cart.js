@@ -1,7 +1,7 @@
 /**
  * The cart: adding, changing, and removing lines.
  *
- * Every function returns a new array rather than changing the one it was given. Lines
+ * Every function returns a new array and leaves the one it was given alone. Lines
  * copy the name and price, so an old receipt keeps the price actually paid.
  */
 

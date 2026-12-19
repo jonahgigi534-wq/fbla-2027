@@ -44,39 +44,120 @@ async function listJsFiles(folder) {
 }
 
 /**
- * Pulls the quoted strings out of a source file.
+ * Reads one template literal from just after its opening backtick.
+ *
+ * Each ${...} part becomes a space, since what fills it is checked where it comes from.
+ *
+ * @param {string} source The whole file.
+ * @param {number} start Index just after the opening backtick.
+ * @returns {{text: string, end: number}} The literal's text, and where its closing backtick is.
+ */
+function readTemplate(source, start) {
+  let text = '';
+  let index = start;
+  while (index < source.length && source[index] !== '`') {
+    if (source[index] === '\\') {
+      text += ' ';
+      index += 2;
+    } else if (source.startsWith('${', index)) {
+      index = skipExpression(source, index + 2);
+      text += ' ';
+    } else {
+      text += source[index];
+      index += 1;
+    }
+  }
+  return { text, end: index };
+}
+
+/**
+ * Skips over a ${...} part, which can hold strings and templates of its own.
+ *
+ * @param {string} source The whole file.
+ * @param {number} start Index just after the ${.
+ * @returns {number} Index just after the closing brace.
+ */
+function skipExpression(source, start) {
+  let depth = 1;
+  let index = start;
+  while (index < source.length && depth > 0) {
+    const char = source[index];
+    if (char === '`') {
+      index = readTemplate(source, index + 1).end + 1;
+    } else if (char === "'" || char === '"') {
+      const close = source.indexOf(char, index + 1);
+      index = close === -1 ? source.length : close + 1;
+    } else {
+      depth += char === '{' ? 1 : char === '}' ? -1 : 0;
+      index += 1;
+    }
+  }
+  return index;
+}
+
+/**
+ * Pulls the text of every template literal out of a source file.
+ *
+ * Sentences built around a number, like `${count} items left`, are written this way,
+ * and a checker that read only quoted strings would never see them.
+ *
+ * @param {string} source A JavaScript file's contents.
+ * @returns {string[]} Each literal's text.
+ */
+function extractTemplates(source) {
+  const found = [];
+  let index = source.indexOf('`');
+  while (index !== -1) {
+    const { text, end } = readTemplate(source, index + 1);
+    found.push(text.trim());
+    index = source.indexOf('`', end + 1);
+  }
+  return found;
+}
+
+/**
+ * Decides whether a string is a sentence to check or a piece of code.
+ *
+ * @param {string} text A string from a source file.
+ * @returns {boolean} True for prose.
+ */
+function isProse(text) {
+  const looksLikeCode =
+    // An escape sequence is not prose. Without this, the flatbread emoji in
+    // foodPlaceholder.js offers up 'fad' as a word to check.
+    text.includes('\\') ||
+    text.startsWith('.') ||
+    text.startsWith('/') ||
+    text.startsWith(':') ||
+    text.includes('/') ||
+    text.includes('--') ||
+    // A class name such as texas-map__road, and a link scheme such as tel:.
+    text.includes('__') ||
+    /^[a-z]+:\s*$/.test(text) ||
+    text.includes('===') ||
+    text.includes('=>') ||
+    text.includes('${') ||
+    text.includes('&&') ||
+    text.includes('||') ||
+    text.includes('(') ||
+    /^[a-z0-9-]+$/.test(text) ||
+    /^[A-Z0-9_]+$/.test(text) ||
+    // A camelCase token with no spaces is an identifier, not a sentence.
+    (!text.includes(' ') && /[a-z][A-Z]/.test(text));
+  return text.length >= 4 && !looksLikeCode && /[a-zA-Z]/.test(text);
+}
+
+/**
+ * Pulls the quoted strings and template literals out of a source file.
  *
  * @param {string} source A JavaScript or HTML file's contents.
  * @returns {string[]} The strings worth checking.
  */
 export function extractStrings(source) {
-  const found = [];
-  for (const match of source.matchAll(/'([^'\n]{4,})'|"([^"\n]{4,})"/g)) {
-    const text = match[1] ?? match[2];
-    const looksLikeCode =
-      // An escape sequence is not prose. Without this, the flatbread emoji in
-      // foodPlaceholder.js offers up 'fad' as a word to check.
-      text.includes('\\') ||
-      text.startsWith('.') ||
-      text.startsWith('/') ||
-      text.startsWith(':') ||
-      text.includes('/') ||
-      text.includes('--') ||
-      text.includes('===') ||
-      text.includes('=>') ||
-      text.includes('${') ||
-      text.includes('&&') ||
-      text.includes('||') ||
-      text.includes('(') ||
-      /^[a-z0-9-]+$/.test(text) ||
-      /^[A-Z0-9_]+$/.test(text) ||
-      // A camelCase token with no spaces is an identifier, not a sentence.
-      (!text.includes(' ') && /[a-z][A-Z]/.test(text));
-    if (!looksLikeCode && /[a-zA-Z]/.test(text)) {
-      found.push(text);
-    }
-  }
-  return found;
+  const quoted = [...source.matchAll(/'([^'\n]{4,})'|"([^"\n]{4,})"/g)].map(
+    (match) => match[1] ?? match[2]
+  );
+  return [...quoted, ...extractTemplates(source)].filter(isProse);
 }
 
 /**

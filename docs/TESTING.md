@@ -11,30 +11,35 @@ whole quality gate runs on a machine that has never seen `npm install`.
 
 ## Where it stands
 
-|                                  |                          |
-| -------------------------------- | ------------------------ |
-| Tests                            | 386, all passing         |
-| Line coverage, of what is tested | 97%                      |
-| Branch coverage, of the same     | 94%                      |
-| Functions documented             | 514 of 514               |
-| Files over the 400 line ceiling  | none                     |
-| Misspelled words on screen       | none, across 15,000 plus |
+|                                             |                          |
+| ------------------------------------------- | ------------------------ |
+| Tests                                       | 418, all passing         |
+| Line coverage, of the files the tests load  | 91%                      |
+| Branch coverage, of the same                | 93%                      |
+| Functions documented                        | 549 of 549               |
+| Files over 400 lines, outside `data/`       | none                     |
+| Misspelled words, on screen and in the docs | none, across 15,000 plus |
 
-**What that coverage figure covers, and what it does not.** The tests reach
-`src/js/data/`, every module in `src/js/domain/`, the router, the AI client, and the
-customer actions with the store under them. Those files are what
-the percentage is measured over, and they are where every decision the program makes
-gets taken. The screens in `src/js/ui/` have no automated tests. They build elements
-and hand the thinking to `domain/`, so testing them would mean standing up a whole
-document, and most of what came back would be a test of the DOM rather than of this
-program; they are checked by walking through it instead. Read the figure as 97% of the
-logic, not 97% of every line in the repository.
+**What that coverage figure covers, and what it does not.** Node only counts the files
+a test loads. That is every module in `src/js/domain/`, most of `src/js/data/` and
+`src/js/app/`, and some files in `src/js/ui/`. Three test files cover pure helpers
+in `ui/`: the chart arithmetic, what the header shows, and what the menu page lists, in
+`test/chartMath.test.js`, `test/siteHeader.test.js`, and `test/menuPage.test.js`. The
+carousel and the pie wheel keep their arithmetic in `domain/`, where
+`test/carousel.test.js` and `test/pieWheel.test.js` cover it.
 
-The router is the exception, and it is worth knowing why. Its tests do fake a window,
-but only just: a hash, the list of hashes visited, and one listener, in about fifty
-lines at the top of `test/router.test.js`. That is the whole surface the router
-touches, which is the reason it can be tested at all, and it is a long way from
-pulling in a headless browser to render screens.
+Those ui files are what pull the figure down. A test of what the menu page lists loads
+the whole screen file but only runs its pure parts. The rest of `src/js/ui/` has no
+automated tests. Its screens build elements and hand the thinking to `domain/`, so
+testing them would mean standing up a whole page, and most of what came back would
+test the browser. They are checked by walking through the program instead. Read the
+figure as 91% of the files the tests load, not 91% of every line in the repository.
+
+No test builds a whole page, and the router tests come closest. They fake a window, but
+only just: a hash, the list of hashes visited, a listener for address changes, and one
+for clicks, in about 100 lines at the top of `test/router.test.js`. That is the
+whole surface the router touches, which is the reason it can be tested at all, and it
+is a long way from pulling in a headless browser to render screens.
 
 The AI client is tested the same way. It takes the function it sends requests with
 as an argument, so the tests hand it one that answers instantly, or fails, or never
@@ -47,65 +52,81 @@ whether its answers are any good.
 
 Every module in `src/js/domain/`, which is where the decisions live:
 
-| Module       | What its tests protect                                                                                                                  |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `money`      | Half up rounding, including on negatives, and parsing what a customer types                                                             |
-| `pricing`    | That discount comes off before tax, and that the delivery fee is taxed                                                                  |
-| `cart`       | That nothing is edited in place, and that identical lines merge                                                                         |
-| `inventory`  | That stock is counted against the cart, not just the shelf, and that a quantity must be a whole number of at least one                  |
-| `budget`     | That the removal suggested is the cheapest one that closes the gap                                                                      |
-| `slots`      | The midnight roll, catering lead times, and the capacity cap                                                                            |
-| `hours`      | Three different schedules, including Katy at 3am on a Saturday                                                                          |
-| `validation` | Field shape, including the Luhn checksum, a +1 country code, the curly apostrophe, two dots in an email, and an all zero card           |
-| `orderRules` | Delivery areas, expired cards, unusable slots, backwards date ranges                                                                    |
-| `orders`     | The window in which an order can still be changed                                                                                       |
-| `reports`    | That canceled orders never count, and that periods compare like for like                                                                |
-| `assistant`  | 38 real phrasings, 8 of them misspelled, plus nonsense, and that it sees the same orders as the cart                           |
-| `search`     | Ranking, and that word matching does not match inside words                                                                             |
-| `dietary`    | That graham cracker is not read as ham, and that cauliflower wings and hash browns stay vegetarian while chicken wings do not           |
-| `csv`        | Escaping commas, quotes, and line breaks                                                                                                |
-| `carousel`   | Paging, and that the last page backfills rather than leaving a gap                                                                      |
-| `pieWheel`   | Landing on the slice it picked, turning only forward, snapping and coasting after a drag, never the same pie twice                      |
-| `aiPrompt`   | Every item at its real price with its ingredients, sold out marked, the gluten rule, a rule for each kind of question, nothing personal |
+| Module          | What its tests protect                                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `money`         | Half up rounding, including on negatives, and parsing what a customer types                                                                          |
+| `pricing`       | That discount comes off before tax, that the delivery fee is taxed, and that a delivery code covers the fee and leaves the food price alone          |
+| `cart`          | That nothing is edited in place, and that identical lines merge                                                                                      |
+| `inventory`     | That stock is counted against the cart, not just the shelf, and that a quantity must be a whole number of at least one                               |
+| `budget`        | That the removal suggested is the cheapest one that closes the gap, even when dropping it would lose a promo or bring back the delivery fee          |
+| `slots`         | The midnight roll, catering lead times, and the capacity cap                                                                                         |
+| `hours`         | Three different schedules, including Katy at 3am on a Saturday                                                                                       |
+| `validation`    | Field shape, including the Luhn checksum, a +1 country code, the curly apostrophe, a name with an accent, two dots in an email, and an all zero card |
+| `orderRules`    | Delivery areas, expired cards, unusable slots, backwards date ranges                                                                                 |
+| `orders`        | The window in which an order can still be changed                                                                                                    |
+| `reports`       | That canceled orders never count, and that periods compare like for like                                                                             |
+| `assistant`     | 38 real phrasings, 8 of them misspelled, plus nonsense, and that it sees the same orders as the cart                                                 |
+| `search`        | Ranking, that word matching does not match inside words, and that a Help search matches each word typed                                              |
+| `dietary`       | That graham cracker is not read as ham, and that cauliflower wings and hash browns stay vegetarian while chicken wings do not                        |
+| `csv`           | Escaping commas, quotes, and line breaks                                                                                                             |
+| `carousel`      | Paging, and that the last page backfills rather than leaving a gap                                                                                   |
+| `pieWheel`      | Landing on the slice it picked, turning only forward, snapping and coasting after a drag, never the same pie twice                                   |
+| `aiPrompt`      | Every item at its real price with its ingredients, sold out marked, the gluten rule, a rule for each kind of question, nothing personal              |
+| `menuAnswers`   | That "where is bayou goo pie" says where the pie is, and that an allergy question never gets a yes the ingredient list cannot back up                |
+| `menuQuestions` | That a dish name with a common word in it still matches the dish, not its category                                                                   |
+| `geo`           | Finding a town or ZIP, listing restaurants nearest first, and keeping the map zoom within its limits                                                 |
+| `inputFormat`   | That a phone or card number is grouped as it is typed, and still passes the checks                                                                   |
+| `localDates`    | That today is the local date even late in the evening, and that days move across a month end                                                         |
+| `reportSeries`  | That a late evening order counts on the day it was placed, and that the earlier line is only drawn when the history covers it                        |
+| `words`         | That "1 item" and "2 items" come out right                                                                                                           |
 
-Four modules outside `domain/` are tested too. The router, because the rating sheet
+Several modules outside `domain/` are tested too. The router, because the rating sheet
 asks for no navigation errors and the router is what decides them. The AI client,
 because its promise is that every failure turns into an answer from the device. The
-customer actions, for the messages a screen shows. And the generated history, so the
-sample receipts never say something that did not happen:
+customer actions, for the messages a screen shows and the rules on an order already
+placed. The generated history, so the sample orders read like real ones. And the site
+routes, so the assistant never sends anyone looking for a button that is not there:
 
-| Module            | What its tests protect                                                                                                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/router`      | Route matching, a refresh landing on the same screen, an unknown address reaching Not Found, and Back closing an open dialog without moving the screen under it                    |
-| `app/aiClient`    | What is sent to OpenRouter, and that a rejected key, no credit, a busy service, no connection, a timeout, and an empty answer each come back as a reason the assistant can explain |
-| `app/actions`     | That an empty promo box asks for a code rather than calling a blank unrecognized                                                                                                   |
-| `data/seedOrders` | That a canceled sample order is never labeled as collected                                                                                                                         |
+| Module               | What its tests protect                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/router`         | Route matching, a refresh landing on the same screen, an unknown address reaching Not Found, and Back closing an open dialog without moving the screen under it                       |
+| `app/aiClient`       | What is sent to OpenRouter, and that a rejected key, no credit, a busy service, no connection, a timeout, and an empty answer each come back as a reason the assistant can explain    |
+| `app/actions`        | That an empty promo box asks for a code, and that an unknown code is named in the message                                                                                             |
+| `app/orderActions`   | That ordering again goes through the same rules as Add, at today's prices, adding what is left of an item running low, and that an edit keeps the tip and the delivery minimum        |
+| `app/restaurantGate` | That the menu, an item, the cart, and checkout ask for a restaurant first, and nothing else does                                                                                      |
+| `data/seedOrders`    | That sample orders are numbered in time order, and each is ready at the first slot after the kitchen time, on the day it was placed, and that no sample delivery is under the minimum |
+| `data/sitePaths`     | That every button a route names is on a real screen, and that a how-to question gets its route even without the AI                                                                    |
+
+The tiles in the home screen's Menu highlights, and the pies on its pie wheel, have
+small tests of their own as well.
 
 ## What is not tested, and why
 
 **Screen rendering.** No test opens a browser. The screens are thin: they read state
 and call domain functions, and both of those are tested directly. Testing that a
-button renders would mostly test the DOM library rather than this program.
+button renders would mostly test the browser.
 
 The screens are instead exercised by hand against a checklist before each release:
 every route, Back, Forward, refresh, a garbage address, a full order end to end, and
 the deliberate breakages listed below.
 
-**The generated history's figures.** Beyond the canceled label, `seedOrders.js` is
-checked by using it: the reports tests run against generated orders, so a change that
-broke the generator would fail there.
+**The generated history's totals.** The tests check how the sample orders are
+numbered, that each has a status the program knows, and when each one is ready. What
+the ninety days add up to is not pinned. The reports tests build their own small set of
+orders, so they do not cover it either. It is checked by running a report and reading
+it.
 
-## Bugs the tests caught
+## Bugs found along the way
 
-Worth recording, because they are the argument for having written them.
+Some were caught by a test, and the rest by the other checks or by hand.
 
 **Search matched inside words.** The query `key` scored every turkey sandwich on the
 menu. An earlier fix had covered item descriptions but not item names, and only
 writing the test found the half that was left.
 
 **A tie in the reports was not a tie by accident.** A test assumed two rows would
-differ; they came out exactly equal. The assumption was wrong rather than the code,
-and the tie break is now pinned as deliberate behavior.
+differ; they came out exactly equal. The code was right and the test had assumed
+wrong, so the tie break is now pinned as deliberate behavior.
 
 **The offline build had no header, footer, or buttons.** `print.css` is linked with
 `media="print"` and hides all of them, which is right for a printed receipt. The
@@ -135,10 +156,10 @@ is, and the build refuses to write a page whose script changed on the way in.
 **The AI would not say hello.** Its first rules said to answer only from the facts
 and otherwise say it did not know. It obeyed exactly: "hi" got a list of screen names,
 and "what is 5 + 5", a question about politics, and a question about calories all got
-the same refusal. Found by asking it things a judge might, not things a customer
-would. The rules now sort questions into kinds, so a greeting gets a greeting, simple
-math gets an answer, politics gets a polite no, and a calorie question gets the truth
-that the menu lists none, with lighter dishes picked from their ingredients.
+the same refusal. Found by asking it the kind of thing a judge might ask. The rules
+now sort questions into kinds, so a greeting gets a greeting, simple math gets an
+answer, politics gets a polite no, and a calorie question gets the truth that the menu
+lists none, with lighter dishes picked from their ingredients.
 
 **The built in answers offered a ribeye for a 400 calorie meal.** The question ended
 "what should i get", which is one of the recommendation phrases, so the matcher
@@ -153,8 +174,7 @@ used `^\s*` in multiline mode, and `\s` matches newlines too, so removing a bull
 the blank line in front of it. The test that asks for paragraphs to survive is what
 noticed.
 
-**One exported function had no `@returns`.** Found by the documentation check, not by
-reading.
+**One exported function had no `@returns`.** Found by the documentation check.
 
 **The whole interface was in British English.** Found by the spell check. A Houston
 diner had a "Help centre" and a list of "favourites". Fifty replacements across
@@ -168,19 +188,19 @@ The checklist run before the offline build is considered ready:
 2. `npm start`, then visit every screen. Press Back, Forward, and F5 on each.
 3. Open an item, press Back, and confirm the menu returns rather than the program
    exiting.
-4. Open the assistant and press Back. The panel should close and leave you on the same
-   screen. Press Back again and you should leave it as normal.
+4. On a phone, open the assistant and press Back. The panel should close and leave you
+   on the same screen. Press Back again and you should leave it as normal.
 5. Type a nonsense address and confirm the Not Found screen appears.
 6. Place a full order, then cancel it and confirm the stock returns.
 7. Ask the assistant eight questions including two with typos and one nonsense
    string. Confirm none returns an empty answer. Do it once with no key, and once with
-   the key saved, where the subtitle should read "Built with Llama 3.3". With the key,
+   the key saved, where the subtitle should start "Built with Llama 3.3". With the key,
    also try "hi", "what is 5 + 5", a question about politics, and a meal under 400
    calories: each should get a sensible answer rather than a refusal. Then turn the
    wifi off with the key still saved and ask again: the reply should say the AI could
    not be reached and answer anyway.
 8. Break things on purpose: `-5` into a stock field, a report start date after its end
-   date, a quantity above what is left, a collection time outside opening hours, a
+   date, a quantity above what is left, a pickup time outside opening hours, a
    delivery ZIP outside the area, and an expired card. Every one should produce a
    message that says why.
 9. `npm run build`, turn the wifi off, and open `dist/standalone.html` by double

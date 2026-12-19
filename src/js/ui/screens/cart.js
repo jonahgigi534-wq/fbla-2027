@@ -15,9 +15,11 @@ import {
   setBudgetCap,
   setOrderType,
 } from '../../app/actions.js';
-import { calculateOrderTotals } from '../../domain/pricing.js';
+import { calculateOrderTotals, promoWaitingReason, subtotalCents } from '../../domain/pricing.js';
 import { BUDGET_STATUS, evaluateBudget, suggestRemovals } from '../../domain/budget.js';
 import { countItems } from '../../domain/cart.js';
+import { countOf } from '../../domain/words.js';
+import { totalRows } from '../components/totals.js';
 import { formatUSD } from '../../domain/money.js';
 import { findItem } from '../../data/menu.js';
 import { findPromo } from '../../data/promos.js';
@@ -47,6 +49,7 @@ function cartRow(line) {
           class: 'stepper__button',
           type: 'button',
           'aria-label': `One fewer ${line.name}`,
+          'data-focus-key': `less-${line.lineId}`,
           onClick: () => showResult(changeLineQuantity(line.lineId, line.quantity - 1, item)),
         },
         '−'
@@ -58,6 +61,7 @@ function cartRow(line) {
           class: 'stepper__button',
           type: 'button',
           'aria-label': `One more ${line.name}`,
+          'data-focus-key': `more-${line.lineId}`,
           onClick: () => showResult(changeLineQuantity(line.lineId, line.quantity + 1, item)),
         },
         '+'
@@ -78,13 +82,27 @@ function cartRow(line) {
 }
 
 /**
+ * Wraps an action as a form's submit handler, so Enter in the box does what the button does.
+ *
+ * @param {Function} action What the button does.
+ * @returns {Function} A submit handler that keeps the page where it is.
+ */
+function submitOnEnter(action) {
+  return (event) => {
+    event.preventDefault();
+    action();
+  };
+}
+
+/**
  * Builds the budget cap control and whatever warning the current total earns.
  *
  * @param {object} state Current application state.
  * @param {object} totals The price breakdown from calculateOrderTotals.
+ * @param {(lines: object[]) => number} totalFor Prices a different set of lines the same way.
  * @returns {HTMLElement} The budget panel.
  */
-function budgetPanel(state, totals) {
+function budgetPanel(state, totals, totalFor) {
   const verdict = evaluateBudget(totals.total, state.budgetCapCents);
   const capField = el('input', {
     class: 'field__control',
@@ -92,12 +110,15 @@ function budgetPanel(state, totals) {
     type: 'text',
     inputmode: 'decimal',
     placeholder: 'e.g. 40',
+    'data-focus-key': 'budget-cap',
     value: state.budgetCapCents === null ? '' : (state.budgetCapCents / 100).toFixed(2),
   });
 
+  const setLimit = () => showResult(setBudgetCap(capField.value, totals.total));
+
   let warning = null;
   if (verdict.status === BUDGET_STATUS.over) {
-    const removals = suggestRemovals(state.cart, verdict.overByCents);
+    const removals = suggestRemovals(state.cart, verdict.capCents, totalFor);
     warning = banner(
       'danger',
       `Over your limit by ${formatUSD(verdict.overByCents)}`,
@@ -126,7 +147,7 @@ function budgetPanel(state, totals) {
         class: 'field__hint',
         text: 'Set what you want to stay under and we will warn you before you go over.',
       }),
-      el('div', { class: 'cart-panel__row' }, [
+      el('form', { class: 'cart-panel__row', onSubmit: submitOnEnter(setLimit) }, [
         // The hint above is a paragraph, not a label, so the field needs its own
         // name. A placeholder is not one: it disappears the moment anyone types.
         el('label', { class: 'field', for: 'budget-cap' }, [
@@ -135,11 +156,7 @@ function budgetPanel(state, totals) {
         ]),
         el(
           'button',
-          {
-            class: 'button button--secondary',
-            type: 'button',
-            onClick: () => showResult(setBudgetCap(capField.value, totals.total)),
-          },
+          { class: 'button button--secondary', type: 'submit', 'data-focus-key': 'set-limit' },
           state.budgetCapCents === null ? 'Set limit' : 'Update'
         ),
       ]),
@@ -162,11 +179,16 @@ function promoPanel(state) {
     type: 'text',
     placeholder: 'Enter a code',
     autocomplete: 'off',
+    'data-focus-key': 'promo-code',
   });
 
   if (promo) {
+    const reason = promoWaitingReason(promo, subtotalCents(state.cart), state.orderTypeId);
     return el('div', { class: 'cart-panel__applied' }, [
-      el('p', {}, [el('strong', { text: promo.code }), ` applied. ${promo.description}.`]),
+      el('p', {}, [
+        el('strong', { text: promo.code }),
+        reason ? ` saved. ${reason}` : ` applied. ${promo.description}.`,
+      ]),
       el(
         'button',
         {
@@ -179,35 +201,17 @@ function promoPanel(state) {
     ]);
   }
 
-  return el('div', { class: 'cart-panel__row' }, [
+  const apply = () => showResult(applyPromoCode(codeField.value));
+  return el('form', { class: 'cart-panel__row', onSubmit: submitOnEnter(apply) }, [
     el('label', { class: 'field', for: 'promo-code' }, [
       el('span', { class: 'visually-hidden', text: 'Promo code' }),
       codeField,
     ]),
     el(
       'button',
-      {
-        class: 'button button--secondary',
-        type: 'button',
-        onClick: () => showResult(applyPromoCode(codeField.value)),
-      },
+      { class: 'button button--secondary', type: 'submit', 'data-focus-key': 'apply-promo' },
       'Apply'
     ),
-  ]);
-}
-
-/**
- * Builds one line of the price breakdown.
- *
- * @param {string} label What the amount is for.
- * @param {number} cents The amount.
- * @param {boolean} [isTotal] True for the grand total, which is styled larger.
- * @returns {HTMLElement} The row.
- */
-function totalRow(label, cents, isTotal = false) {
-  return el('div', { class: `total-row${isTotal ? ' total-row--grand' : ''}` }, [
-    el('span', { text: label }),
-    el('span', { class: 'price', text: formatUSD(cents) }),
   ]);
 }
 
@@ -228,6 +232,7 @@ function orderTypePicker(state) {
           class: 'chip',
           type: 'button',
           'aria-pressed': state.orderTypeId === type.id ? 'true' : 'false',
+          'data-focus-key': `order-type-${type.id}`,
           onClick: () => setOrderType(type.id),
         },
         type.label
@@ -248,7 +253,6 @@ export function renderCart(container) {
   if (state.cart.length === 0) {
     render(container, [
       emptyState({
-        icon: '\u{1F6D2}',
         title: 'Your order is empty',
         body: 'Add something from the menu and it will show up here with the running total.',
         action: { label: 'Browse the menu', onClick: () => navigate('/menu') },
@@ -259,10 +263,9 @@ export function renderCart(container) {
   }
 
   const promo = state.promoCode ? findPromo(state.promoCode) : null;
-  const totals = calculateOrderTotals(state.cart, {
-    orderTypeId: state.orderTypeId,
-    promo,
-  });
+  const pricing = { orderTypeId: state.orderTypeId, promo };
+  const totals = calculateOrderTotals(state.cart, pricing);
+  const totalFor = (lines) => calculateOrderTotals(lines, pricing).total;
   const budget = evaluateBudget(totals.total, state.budgetCapCents);
   const isOverBudget = budget.status === BUDGET_STATUS.over;
 
@@ -271,7 +274,7 @@ export function renderCart(container) {
       el('h1', { text: 'Your order' }),
       el('p', {
         class: 'page-head__lede',
-        text: `${countItems(state.cart)} items. Change anything here before you check out.`,
+        text: `${countOf(countItems(state.cart), 'item')}. Change anything here before you check out.`,
       }),
     ]),
 
@@ -285,13 +288,7 @@ export function renderCart(container) {
             orderTypePicker(state),
             el('h3', { text: 'Promo code' }),
             promoPanel(state),
-            el('div', { class: 'totals' }, [
-              totalRow('Subtotal', totals.subtotal),
-              totals.discount > 0 ? totalRow('Discount', -totals.discount) : null,
-              totals.deliveryFee > 0 ? totalRow('Delivery', totals.deliveryFee) : null,
-              totalRow('Sales tax, 8.25%', totals.tax),
-              totalRow('Total', totals.total, true),
-            ]),
+            el('div', { class: 'totals' }, totalRows(totals, { orderTypeId: state.orderTypeId })),
             el(
               'button',
               {
@@ -310,7 +307,7 @@ export function renderCart(container) {
               : null,
           ]),
         ]),
-        budgetPanel(state, totals),
+        budgetPanel(state, totals, totalFor),
       ]),
     ]),
 

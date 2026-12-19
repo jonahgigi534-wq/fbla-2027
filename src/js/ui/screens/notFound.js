@@ -18,14 +18,13 @@ import { navigate } from '../../app/router.js';
 export function renderNotFound(container, params = {}) {
   render(container, [
     emptyState({
-      icon: '\u{1F967}',
       title: 'That page does not exist',
       body: params.path
         ? `Nothing lives at ${params.path}. The menu and your orders are both still here.`
         : 'The menu and your orders are both still here.',
       action: { label: 'Go to the menu', onClick: () => navigate('/menu') },
     }),
-    el('div', { class: 'row row--centred' }, [
+    el('div', { class: 'row row--centered' }, [
       el(
         'button',
         { class: 'button button--secondary', type: 'button', onClick: () => navigate('/home') },

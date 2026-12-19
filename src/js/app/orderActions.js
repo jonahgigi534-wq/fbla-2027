@@ -7,9 +7,13 @@
 
 import { getState, update } from './store.js';
 import { ORDER_STATUSES, CANCELED, canCancel, canModify, nextStatus } from '../domain/orders.js';
-import { stockFor } from '../domain/inventory.js';
+import { checkAvailability, stockFor } from '../domain/inventory.js';
+import { addToCart } from '../domain/cart.js';
 import { findItem } from '../data/menu.js';
-import { calculateOrderTotals } from '../domain/pricing.js';
+import { DELIVERY_MINIMUM_CENTS, calculateOrderTotals } from '../domain/pricing.js';
+import { checkDeliveryMinimum } from '../domain/orderRules.js';
+import { formatUSD } from '../domain/money.js';
+import { countOf } from '../domain/words.js';
 import { findPromo } from '../data/promos.js';
 
 /**
@@ -18,7 +22,7 @@ import { findPromo } from '../data/promos.js';
  * @param {object} details What checkout collected.
  * @param {object} details.customer Name, phone, email, and delivery address if any.
  * @param {string} details.cardLastFour The last four digits, which is all that is kept.
- * @param {object} details.slot The chosen collection slot.
+ * @param {object} details.slot The chosen time slot.
  * @param {object} details.totals The price breakdown from calculateOrderTotals.
  * @returns {object} The order that was created.
  */
@@ -129,9 +133,32 @@ export function advanceOrder(orderNumber) {
 }
 
 /**
- * Puts a past order's items back in the cart.
+ * Says what ordering again put in the cart, and what it could not.
  *
- * Items no longer on the menu are skipped, and the customer is told how many.
+ * @param {number} orderNumber The order repeated.
+ * @param {number} skipped How many of its lines could not be added at all.
+ * @param {Array<{name: string, added: number, wanted: number}>} shortLines Lines added
+ *   with fewer than last time, because that is all there was.
+ * @returns {string} The message.
+ */
+function reorderMessage(orderNumber, skipped, shortLines) {
+  const lead = skipped > 0 ? 'Added the rest.' : `Order ${orderNumber} is back in your cart.`;
+  const notes = shortLines.map(
+    ({ name, added, wanted }) => `${name} is running low, so ${added} went in, not ${wanted}.`
+  );
+  if (skipped > 0) {
+    const missing = countOf(skipped, 'item from that order is', 'items from that order are');
+    notes.unshift(`${missing} sold out or off the menu.`);
+  }
+  return [lead, ...notes].join(' ');
+}
+
+/**
+ * Adds a past order's items to the cart, checked the same way as pressing Add.
+ *
+ * Each item goes in at today's price. Anything sold out or no longer on the menu is
+ * left out, an item with fewer left than last time goes in with what there is, and
+ * the customer is told about both.
  *
  * @param {number} orderNumber The order to repeat.
  * @returns {{ok: boolean, message: string}} What ended up in the cart.
@@ -144,18 +171,35 @@ export function reorder(orderNumber) {
     return { ok: false, message: 'We could not find that order.' };
   }
 
-  const available = order.lines.filter((line) => findItem(line.itemId));
-  const dropped = order.lines.length - available.length;
+  let cart = state.cart;
+  let skipped = 0;
+  const shortLines = [];
+  for (const line of order.lines) {
+    const item = findItem(line.itemId);
+    const verdict = item
+      ? checkAvailability(item, line.quantity, cart, state.stockOverrides)
+      : null;
+    const quantity = verdict?.allowed
+      ? line.quantity
+      : Math.min(verdict?.remaining ?? 0, line.quantity);
+    if (quantity <= 0) {
+      skipped += 1;
+      continue;
+    }
+    if (quantity < line.quantity) {
+      shortLines.push({ name: item.name, added: quantity, wanted: line.quantity });
+    }
+    cart = addToCart(cart, item, quantity, line.note);
+  }
 
-  update(() => ({ cart: available.map((line) => ({ ...line })) }));
-
-  return {
-    ok: true,
-    message:
-      dropped === 0
-        ? `Order ${orderNumber} is back in your cart.`
-        : `Added what we still sell. ${dropped} item${dropped === 1 ? '' : 's'} from that order are no longer on the menu.`,
-  };
+  if (skipped === order.lines.length) {
+    return {
+      ok: false,
+      message: `Everything on order ${orderNumber} is sold out or off the menu.`,
+    };
+  }
+  update(() => ({ cart }));
+  return { ok: true, message: reorderMessage(orderNumber, skipped, shortLines) };
 }
 
 /**
@@ -218,7 +262,16 @@ export function changeOrderLine(orderNumber, lineId, newQuantity) {
   const totals = calculateOrderTotals(newLines, {
     orderTypeId: order.orderTypeId,
     promo: order.promoCode ? findPromo(order.promoCode) : null,
+    // The tip was settled at checkout, so changing the food leaves it as it was.
+    tipCents: order.totals.tip,
   });
+  if (!checkDeliveryMinimum(totals.goods, order.orderTypeId).valid) {
+    const minimum = formatUSD(DELIVERY_MINIMUM_CENTS);
+    return {
+      ok: false,
+      message: `That change would take order ${orderNumber} under the ${minimum} delivery minimum.`,
+    };
+  }
 
   update((current) => ({
     orders: current.orders.map((candidate) =>

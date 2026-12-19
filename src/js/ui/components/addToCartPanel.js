@@ -40,7 +40,7 @@ function unavailablePanel(item, state, catalog, onNavigate) {
     el('p', { class: 'add-panel__unavailable-title', text: 'Not available right now' }),
     substitutes.length > 0
       ? el('div', {}, [
-          el('p', { class: 'muted', text: 'Customers often pick one of these instead:' }),
+          el('p', { class: 'muted', text: 'Try one of these instead:' }),
           el('div', { class: 'add-panel__substitutes' }, substitutes.map(substituteButton)),
         ])
       : el('p', {
@@ -138,6 +138,7 @@ export function addToCartPanel(item, state, catalog, onNavigate) {
         {
           class: 'button add-panel__submit',
           type: 'button',
+          'data-focus-key': `add-to-order-${item.id}`,
           onClick: () => showResult(addItemToCart(item, quantity, noteField.value)),
         },
         'Add to order'

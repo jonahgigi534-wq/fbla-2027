@@ -12,11 +12,11 @@ const WARNING_THRESHOLD_BASIS_POINTS = 8500;
 const BASIS_POINTS_PER_WHOLE = 10000;
 
 /** The three states an order can be in relative to its cap. */
-export const BUDGET_STATUS = {
+export const BUDGET_STATUS = Object.freeze({
   under: 'under',
   close: 'close',
   over: 'over',
-};
+});
 
 /**
  * Reports where an order stands against the customer's cap.
@@ -58,33 +58,40 @@ export function evaluateBudget(totalCents, capCents) {
  * Works out which lines to drop to bring an order back under its cap.
  *
  * Prefers the cheapest single line that closes the gap, so two dollars over never
- * suggests removing the steak.
+ * suggests removing the steak. Every removal is priced again in full, because taking
+ * a line out can lose a promo its minimum spend or bring back the delivery fee, and
+ * advice that leaves the order still over is worse than none. It never suggests
+ * emptying the cart.
  *
  * @param {object[]} lines Current cart lines.
- * @param {number} overByCents How much the order exceeds the cap.
- * @returns {object[]} Lines to consider removing.
+ * @param {number|null} capCents The cap, or null when the customer has not set one.
+ * @param {(lines: object[]) => number} totalFor What a set of lines would cost in
+ *   total, with the same promo, fees, and tax as the order on screen.
+ * @returns {object[]} Lines to remove, or none when no removal is enough.
  */
-export function suggestRemovals(lines, overByCents) {
-  if (overByCents <= 0) {
+export function suggestRemovals(lines, capCents, totalFor) {
+  if (capCents === null || totalFor(lines) <= capCents) {
     return [];
   }
+
+  const fitsWithout = (removed) =>
+    removed.length < lines.length &&
+    totalFor(lines.filter((line) => !removed.includes(line))) <= capCents;
 
   const lineValue = (line) => line.priceCents * line.quantity;
   const cheapestFirst = [...lines].sort((a, b) => lineValue(a) - lineValue(b));
 
-  const singleLineThatCovers = cheapestFirst.find((line) => lineValue(line) >= overByCents);
-  if (singleLineThatCovers) {
-    return [singleLineThatCovers];
+  const singleLine = cheapestFirst.find((line) => fitsWithout([line]));
+  if (singleLine) {
+    return [singleLine];
   }
 
-  const suggestions = [];
-  let saved = 0;
+  const removed = [];
   for (const line of [...cheapestFirst].reverse()) {
-    if (saved >= overByCents) {
-      break;
+    removed.push(line);
+    if (fitsWithout(removed)) {
+      return removed;
     }
-    suggestions.push(line);
-    saved += lineValue(line);
   }
-  return suggestions;
+  return [];
 }

@@ -57,6 +57,13 @@ test('a diet question about a dish gets a straight yes or no', () => {
   assert.match(ask('is the key lime pie vegetarian').menu.text, /^Yes, /);
 });
 
+test('an allergy question never gets a yes the ingredient list cannot back up', () => {
+  const { text } = ask('are the mini corn dogs gluten free').menu;
+  assert.doesNotMatch(text, /Yes,/);
+  assert.match(text, /does not list wheat/);
+  assert.match(text, /tell the restaurant/);
+});
+
 test('a dish name with a common word still finds the dish, not its category', () => {
   const found = findItemMentions('is the coconut cream pie in stock', ALL_ITEMS);
   assert.deepEqual(

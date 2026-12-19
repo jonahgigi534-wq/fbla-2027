@@ -113,7 +113,7 @@ export const SECTIONS = [
   buildSection(
     'catering',
     'Catering',
-    'Trays and special orders for events. Forty eight hours notice.',
+    'Trays and special orders for events. Forty-eight hours’ notice.',
     [CATERING_CATEGORIES]
   ),
 ];

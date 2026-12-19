@@ -33,8 +33,7 @@ export const PROMOS = [
   },
   {
     code: 'FREEDELIVERY',
-    kind: 'amount',
-    amountCents: 499,
+    kind: 'delivery',
     minimumSpendCents: 2500,
     maximumDiscountCents: null,
     description: 'Delivery fee covered on orders over $25',

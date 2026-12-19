@@ -8,20 +8,13 @@ import { el, banner, render } from '../dom.js';
 import { buildCheckoutFields } from './checkoutFields.js';
 import { submitCheckout } from './checkoutSubmit.js';
 import { checkoutSummary } from './checkoutSummary.js';
-import { getState } from '../../app/store.js';
+import { getState, orderTypeLabel } from '../../app/store.js';
 import { navigate } from '../../app/router.js';
 import { findLocation } from '../../data/locations.js';
 import { findPromo } from '../../data/promos.js';
 import { calculateOrderTotals } from '../../domain/pricing.js';
 import { longestLeadTimeHours } from '../../domain/cart.js';
 import { buildSlots } from '../../domain/slots.js';
-
-/** How each order type is described in the line under the heading. */
-const ORDER_TYPE_LABELS = {
-  delivery: 'Delivery',
-  'dine-in': 'Dine in',
-  pickup: 'Pickup',
-};
 
 /**
  * Builds the pickup time picker and the error line that belongs to it.
@@ -51,18 +44,17 @@ function buildSlotPicker(slots) {
  * @param {object[]} options.slots Slots from domain/slots.js.
  * @param {object} options.location The restaurant being ordered from.
  * @param {number} options.leadTimeHours Notice the slowest item in the cart needs.
- * @param {boolean} options.isDelivery Whether this order is being delivered.
  * @param {object} options.picker The slot picker from buildSlotPicker.
  * @returns {HTMLElement} The section.
  */
-function timingSection({ slots, location, leadTimeHours, isDelivery, picker }) {
+function timingSection({ slots, location, leadTimeHours, picker }) {
   return el('section', { class: 'card' }, [
     el('div', { class: 'card__body' }, [
-      el('h2', { text: isDelivery ? 'When you want it' : 'Collection time' }),
+      el('h2', { text: 'When you want it' }),
       leadTimeHours > 0
         ? banner(
             'info',
-            `Your order needs ${leadTimeHours} hours notice`,
+            `Your order needs ${leadTimeHours} hours' notice`,
             'One of the catering items is made to order, so the earliest times below reflect that.'
           )
         : null,
@@ -183,7 +175,7 @@ export function renderCheckout(container) {
       el('h1', { text: 'Checkout' }),
       el('p', {
         class: 'page-head__lede',
-        text: `${ORDER_TYPE_LABELS[state.orderTypeId]} from ${location.name}, ${location.street}.`,
+        text: `${orderTypeLabel(state.orderTypeId)} from ${location.name}, ${location.street}.`,
       }),
     ]),
 
@@ -191,11 +183,12 @@ export function renderCheckout(container) {
       checkoutForm({
         fields,
         isDelivery,
-        timing: { slots, location, leadTimeHours, isDelivery, picker },
+        timing: { slots, location, leadTimeHours, picker },
       }),
 
       checkoutSummary({
         cart: state.cart,
+        orderTypeId: state.orderTypeId,
         totalsFor,
         onPlace: place,
         onBack: () => navigate('/cart'),

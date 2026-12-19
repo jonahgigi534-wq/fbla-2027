@@ -1,8 +1,9 @@
 /**
  * Checks that the four layers stay in their lanes and that files stay readable.
  *
- * Nothing in domain may import from ui or app, no file passes 400 lines, and functions
- * stay under 80 lines in logic or 130 in ui.
+ * Imports point one way: domain uses nothing but itself, data may use domain, app may
+ * use data and domain, and only ui may use all three. No file passes 400 lines, and
+ * functions stay under 80 lines in logic or 130 in ui.
  */
 
 import { readdir, readFile } from 'node:fs/promises';
@@ -10,6 +11,25 @@ import { join, relative, sep } from 'node:path';
 
 /** Everything is resolved from the project root. */
 const ROOT = join(import.meta.dirname, '..');
+
+/** What each layer may not import, and what would go wrong if it did. */
+const FORBIDDEN_IMPORTS = [
+  {
+    layer: 'src/js/domain/',
+    banned: ['/ui/', '/app/', '/data/'],
+    reason: 'the logic would stop being testable on its own',
+  },
+  {
+    layer: 'src/js/data/',
+    banned: ['/ui/', '/app/'],
+    reason: 'the menu and the other facts would depend on the screens',
+  },
+  {
+    layer: 'src/js/app/',
+    banned: ['/ui/'],
+    reason: 'saved state would depend on how it is drawn',
+  },
+];
 
 /** Longest a logic or screen file may be before it should be split. */
 const MAX_LINES = 400;
@@ -98,14 +118,11 @@ async function check() {
     const id = toId(file);
     const source = await readFile(file, 'utf8');
 
-    if (id.startsWith('src/js/domain/')) {
-      for (const match of source.matchAll(/from\s+'([^']+)'/g)) {
-        const specifier = match[1];
-        if (specifier.includes('/ui/') || specifier.includes('/app/')) {
-          problems.push(
-            `${id} imports ${specifier}. Nothing in domain may depend on ui or app, or the logic stops being testable on its own.`
-          );
-        }
+    const rule = FORBIDDEN_IMPORTS.find((candidate) => id.startsWith(candidate.layer));
+    for (const match of rule ? source.matchAll(/from\s+'([^']+)'/g) : []) {
+      const specifier = match[1];
+      if (rule.banned.some((folder) => specifier.includes(folder))) {
+        problems.push(`${id} imports ${specifier}, which breaks the layers: ${rule.reason}.`);
       }
     }
 
@@ -117,7 +134,8 @@ async function check() {
       );
     }
 
-    const lineCount = source.split('\n').length;
+    // A file ends with a newline, which split counts as one more, empty, line.
+    const lineCount = source.trimEnd().split('\n').length;
     const isExempt = LENGTH_EXEMPT.some((folder) => id.startsWith(folder));
     if (!isExempt && lineCount > MAX_LINES) {
       problems.push(`${id} is ${lineCount} lines, over the ${MAX_LINES} line ceiling. Split it.`);

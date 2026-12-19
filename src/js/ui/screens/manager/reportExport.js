@@ -9,7 +9,8 @@
 import { el, render } from '../../dom.js';
 import { showToast } from '../../components/toast.js';
 import { toCsv } from '../../../domain/csv.js';
-import { groupLabel, labelForKey, metricLabel, view } from './reportView.js';
+import { countOf } from '../../../domain/words.js';
+import { groupLabel, isMoneyMetric, labelForKey, metricLabel, view } from './reportView.js';
 
 /**
  * Writes cents as dollars with two places, which every spreadsheet reads as a number.
@@ -28,9 +29,9 @@ function dollars(cents) {
  * @param {boolean} isComparing Whether the previous period columns hold anything.
  * @returns {string} The CSV.
  */
-export function reportCsv(rows, isComparing) {
+function reportCsv(rows, isComparing) {
   const measure = metricLabel(view.metric);
-  const isMoney = view.metric === 'revenue' || view.metric === 'averageOrder';
+  const isMoney = isMoneyMetric(view.metric);
   const headers = [
     groupLabel(view.groupBy),
     'Revenue',
@@ -80,7 +81,7 @@ export function exportCsv(rows, fallbackHost, isComparing) {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    showToast(`Downloaded ${rows.length} rows as CSV.`);
+    showToast(`Downloaded ${countOf(rows.length, 'row')} as CSV.`);
   } catch {
     render(fallbackHost, [
       el('p', {

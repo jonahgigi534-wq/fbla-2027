@@ -10,7 +10,7 @@ import { foodPlaceholder } from '../components/foodPlaceholder.js';
 import { addToCartPanel } from '../components/addToCartPanel.js';
 import { getState } from '../../app/store.js';
 import { ALL_ITEMS, findCategory } from '../../data/menu.js';
-import { ALLERGEN_LABELS } from '../../data/dietaryRules.js';
+import { ALLERGEN_LABELS, DIETARY_TAGS } from '../../data/dietaryRules.js';
 import { formatUSD } from '../../domain/money.js';
 import { withLiveStock } from '../../domain/inventory.js';
 import { navigate } from '../../app/router.js';
@@ -19,24 +19,19 @@ import { navigate } from '../../app/router.js';
 const SUGGESTION_COUNT = 4;
 
 /**
- * Builds the availability banner for an item.
+ * Builds the notice banner for an item that needs ordering ahead.
+ *
+ * A sold out item needs no banner: the add panel says so and offers others instead.
  *
  * @param {object} item A finished catalog item.
  * @returns {HTMLElement|null} A banner, or null when nothing needs saying.
  */
 function availabilityBanner(item) {
-  if (item.stock === 0) {
-    return banner(
-      'danger',
-      'Sold out right now',
-      'The kitchen is out of this one. The suggestions below are from the same part of the menu.'
-    );
-  }
-  if (item.leadTimeHours > 0) {
+  if (item.leadTimeHours > 0 && item.stock !== 0) {
     return banner(
       'info',
-      `Needs ${item.leadTimeHours} hours notice`,
-      'This is made to order, so pick a collection time at least two days out.'
+      `Needs ${item.leadTimeHours} hours' notice`,
+      'This is made to order, so pick a time at least two days out.'
     );
   }
   return null;
@@ -122,7 +117,7 @@ function itemFacts(item) {
     el('div', {}, [
       el('h4', { text: 'Dietary' }),
       badgeRow(
-        item.dietaryTags.map((tag) => tag.replace('-', ' ')),
+        item.dietaryTags.map((tag) => DIETARY_TAGS.find((known) => known.id === tag)?.label ?? tag),
         'success',
         'No dietary tags on this item.'
       ),
@@ -198,7 +193,6 @@ export function renderItem(container, params) {
     render(
       container,
       emptyState({
-        icon: '\u{1F50E}',
         title: 'We could not find that item',
         body: 'It may have been renamed or taken off the menu. The full menu is one tap away.',
         action: { label: 'Back to the menu', onClick: () => navigate('/menu') },

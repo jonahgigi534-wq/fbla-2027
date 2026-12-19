@@ -1,7 +1,7 @@
 /**
  * The things a customer can do, expressed once.
  *
- * Stock is checked here, once, rather than by each screen, and every function returns a
+ * Stock is checked here, once, not by each screen, and every function returns a
  * result the screen can show.
  */
 
@@ -9,7 +9,8 @@ import { getState, update } from './store.js';
 import { addToCart, removeLine, setLineQuantity } from '../domain/cart.js';
 import { checkAvailability } from '../domain/inventory.js';
 import { findPromo } from '../data/promos.js';
-import { isBudgetCapUsable } from '../domain/orderRules.js';
+import { promoWaitingReason, subtotalCents } from '../domain/pricing.js';
+import { checkBudgetCap } from '../domain/orderRules.js';
 import { parseDollarsToCents } from '../domain/money.js';
 
 /**
@@ -34,7 +35,7 @@ export function addItemToCart(item, quantity, note = '') {
 /**
  * Changes the quantity on a cart line, capped at what the restaurant has left.
  *
- * Pressing plus once too often stops at the maximum rather than doing nothing.
+ * Pressing plus once too often stops at the maximum instead of doing nothing.
  *
  * @param {string} lineId The line to change.
  * @param {number} quantity The requested new quantity.
@@ -72,7 +73,7 @@ export function removeCartLine(lineId) {
 /**
  * Applies a promo code.
  *
- * The code is stored rather than the discount, so the discount is worked out again
+ * The code is stored, not the discount, so the discount is worked out again
  * whenever the cart changes.
  *
  * @param {string} code Raw text from the promo field.
@@ -86,8 +87,15 @@ export function applyPromoCode(code) {
   if (!promo) {
     return { ok: false, message: `${code.trim().toUpperCase()} is not a code we recognize.` };
   }
+  const { cart, orderTypeId } = getState();
   update(() => ({ promoCode: promo.code }));
-  return { ok: true, message: `${promo.code} applied: ${promo.description}.` };
+  const reason = promoWaitingReason(promo, subtotalCents(cart), orderTypeId);
+  return {
+    ok: true,
+    message: reason
+      ? `${promo.code} saved. ${reason}`
+      : `${promo.code} applied: ${promo.description}.`,
+  };
 }
 
 /**
@@ -118,7 +126,7 @@ export function setBudgetCap(text, currentTotalCents) {
     return { ok: false, message: 'Enter an amount like 40 or 40.00.' };
   }
 
-  const verdict = isBudgetCapUsable(capCents, currentTotalCents);
+  const verdict = checkBudgetCap(capCents, currentTotalCents);
   if (!verdict.valid) {
     return { ok: false, message: verdict.message };
   }

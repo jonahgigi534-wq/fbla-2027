@@ -1,7 +1,7 @@
 # User guide
 
-The same guides are readable inside the program under **Help**, which is where to look
-during a demonstration.
+Inside the program, **Help** has short articles on the same topics. That is the place
+to look during a demonstration.
 
 ## Ordering
 
@@ -12,7 +12,7 @@ each one marked. Type a town or a ZIP code to sort them nearest first, or press 
 Once you choose, you go straight on to where you were headed, and the choice is
 remembered. To change it later, press the restaurant name in the header. Hours differ: Fuqua never closes, Katy runs around the clock on weekends, and
 the other four run 7:00 AM to midnight. Delivery areas differ too, so the choice
-changes what you can order and when you can collect it.
+changes where you can have it delivered and which times you can pick.
 
 **Find something.** The menu holds 426 items across 34 categories.
 
@@ -22,8 +22,9 @@ changes what you can order and when you can collect it.
   suggested searches and every category before you type. It matches item names
   first and ingredients second, so searching `pecan` puts the pecan pies above a
   burger that happens to mention pecans.
-- The filters above the items narrow to vegetarian, vegan, sugar free, seasonal, or
-  only what is available. Sort by best match, price either way, or name.
+- The filters above the items narrow to vegetarian, vegan, sugar free, or seasonal,
+  and **Available now** hides anything sold out. Sort by best match, price either way,
+  or name.
 
 **Add it.** Press **Add** on any tile to put one in your order straight away. Open an
 item instead to see the price, ingredients, dietary tags, and allergens.
@@ -39,25 +40,29 @@ food, credited in [CREDITS.md](CREDITS.md). A couple show their category's photo
 instead, and say so under the picture. The rest get a drawn tile, because a drawing is
 better than a photo of the wrong food.
 
-**Set a spending limit, if you want one.** In your order, enter what you want to stay
-under. The limit is measured against the full total including tax, because that is
-the figure that leaves your account. You get a warning as you approach it, and if you
+**Set a spending limit, if you want one.** Press the bag icon at the top right, type
+what you want to stay under in **Spending limit**, and press **Set limit**. The limit
+is measured against the full total including tax, because that is the figure that
+leaves your account. You get a warning as you approach it, and if you
 pass it checkout is blocked and the cheapest item that would bring you back under is
 named.
 
 **Choose how you want it.** Pickup, delivery, or dine in. Delivery orders start at
-$15.00, and the fee is waived over $35.00.
+$15.00, and the $4.99 delivery fee is waived from $35.00.
 
-**Enter a promo code, if you have one.** Codes are listed in the assistant under
-"Any discounts?". The discount comes off before tax is worked out.
+**Enter a promo code, if you have one.** Ask the assistant "Any discounts?" and it
+lists the codes. A discount comes off before tax is worked out. `FREEDELIVERY` works
+differently: on a delivery order it covers the delivery fee and leaves the food price
+alone. If a saved code does not take anything off yet, the cart says why.
 
-**Check out.** You will be asked for a name, phone number, email, and a collection
-time. Delivery orders also ask for an address, and pickup orders do not, because
-asking for something and then ignoring it teaches people to distrust a form.
+**Check out.** You will be asked for a name, phone number, email, card number,
+expiration date, security code, and a time. A time on a later day shows the day, such
+as `Wed 7:00 AM`. Delivery orders also ask for a street address and ZIP code. Pickup
+and dine in orders do not, since nothing would use them.
 
 Every field is checked when you leave it. Pressing Place order then runs the checks
 that need the whole order, such as whether the restaurant delivers to your ZIP and
-whether your collection time is far enough out for what is in the cart.
+whether your time is far enough out for what is in the cart.
 
 **No payment is taken.** Nothing is sent anywhere and no card number is stored. Only
 the last four digits reach the saved order so a receipt can identify the card.
@@ -65,13 +70,20 @@ the last four digits reach the saved order so a receipt can identify the card.
 ## After ordering
 
 **Find it again.** Recent orders, at the bottom of the cart, lists every order placed on
-this device, even when the cart is empty. Press the bag at the top right to get there.
+this device, along with some sample history, even when the cart is empty. Press the bag
+icon at the top right to get there.
 
 **Follow it.** Orders move through Received, Baking, Ready, and Complete.
 
 **Change or cancel it.** While an order is still Received you can change any
-quantity on it, or cancel it outright. Once the kitchen starts, neither is offered:
-the ingredients are committed whatever anyone decides. Canceling puts the stock back.
+quantity on it, or cancel it outright. A change keeps the tip you picked, and it cannot
+take a delivery order under the $15.00 minimum. Once the kitchen starts, neither is
+offered: the ingredients are committed whatever anyone decides. Canceling puts the
+stock back.
+
+**Order it again.** Press **Order this again** on any order. Its items go into your
+current cart at today's prices. Anything sold out is left out, an item with fewer
+left than you ordered goes in with what there is, and the message says which.
 
 **Print a receipt.** The print view strips the navigation and buttons out.
 
@@ -88,7 +100,7 @@ the live menu, stock, cart, and orders, so what it says matches what the screens
 chat, questions go to Llama 3.3 through OpenRouter and the answers are written fresh.
 Without a key it answers from this device, with no internet. If the AI cannot be
 reached, or the key is rejected, the built in answers take over and the reply says so.
-The line under the title always says which one is answering.
+The line under the title says which one is switched on.
 
 The key is kept in this browser only. Reset all data does not remove it; the Remove
 key button does.
@@ -98,8 +110,12 @@ recommend, what is sold out, when are you open, do you deliver, where is my orde
 what is in my cart, what has nuts in it, do you do catering, any discounts, how do I
 order, where are you, can I set a spending limit.
 
-It copes with typos, and if it does not understand it offers the nearest topics rather
-than giving up. The buttons under the box are questions guaranteed to work.
+Ask how to do something and it answers with the route, such as "the bag icon at the
+top right > Spending limit > type the amount > Set limit". The routes are written down
+in `src/js/data/sitePaths.js`, using the labels as they appear on screen.
+
+It copes with typos, and if it does not understand, it offers the nearest topics. The
+suggested questions just above the box always get an answer.
 
 ## The staff area
 
@@ -107,20 +123,20 @@ Press **Sign in** at the top right, then **Staff sign in**. The PIN is **1967**,
 so nobody trying the program is locked out. It is not security and does not pretend
 to be.
 
-**Order queue.** Orders placed in this session, newest first. One button moves a
+**Order queue.** Orders placed on this device, newest first. One button moves a
 ticket to its next stage. The ninety days of past orders are not here; they are what
 the reports are for.
 
 **Inventory.** Search or filter to what is running low. Change any stock number, or
 mark something sold out. The change takes effect on the customer side immediately:
-the item greys out on the menu, refuses to go into a cart, and starts offering
+the item is grayed out on the menu, refuses to go into a cart, and starts offering
 substitutes.
 
 **Reports.** Choose a date range and filter by restaurant or order type. Four headline
 figures show the change from the period before. Press one to measure the trend and the
 table by it. The trend draws each day against the period before, and reads out any day
 you point at. You can group the table seven ways, sort it by any column heading, and
-search it. Export to CSV and Print are at the top of the page.
+search it. **Export CSV** and **Print** are at the top of the page.
 
 **Reset all data** returns everything to a fresh install and rebuilds the ninety days
 of history. Worth doing between demonstrations.

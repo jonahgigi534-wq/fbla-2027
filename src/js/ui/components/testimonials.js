@@ -10,7 +10,7 @@ import { clampPage, pageCount, slideOffset } from '../../domain/carousel.js';
 /** Used when the stylesheet has not loaded and --per-view reads back empty. */
 const DEFAULT_PER_VIEW = 3;
 
-/** Drawn once per star rather than stored per review, since every review is five. */
+/** Drawn once per star, not stored per review, since every review is five. */
 const FILLED_STAR = '★';
 
 /**
@@ -122,7 +122,7 @@ export function testimonialsSection() {
   });
 
   const section = el('section', { class: 'testimonials', 'aria-label': 'Guest reviews' }, [
-    el('h2', { class: 'testimonials__heading', text: 'What the sweet tooths are saying' }),
+    el('h2', { class: 'testimonials__heading', text: 'What guests say' }),
     el('div', { class: 'testimonials__viewport' }, [track]),
     el('div', { class: 'testimonials__controls' }, [previousButton, pageLabel, nextButton]),
     el('p', { class: 'testimonial__source', text: TESTIMONIAL_SOURCE }),

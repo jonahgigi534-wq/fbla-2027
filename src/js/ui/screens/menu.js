@@ -19,6 +19,7 @@ import { ALL_ITEMS, SECTIONS, findCategory } from '../../data/menu.js';
 import { DIETARY_TAGS } from '../../data/dietaryRules.js';
 import { SORT_OPTIONS, queryMenu } from '../../domain/search.js';
 import { withLiveStock } from '../../domain/inventory.js';
+import { countOf } from '../../domain/words.js';
 import { getState } from '../../app/store.js';
 import { navigate } from '../../app/router.js';
 
@@ -194,7 +195,6 @@ function pageItems(page) {
   if (total === 0) {
     return [
       emptyState({
-        icon: '\u{1F967}',
         title: `Nothing in ${page.title} matches those filters`,
         body: 'Switching the filters off brings every item back.',
         action: { label: 'Clear the filters', onClick: clearFilters },
@@ -205,7 +205,7 @@ function pageItems(page) {
     el('p', {
       class: 'menu-page__count',
       role: 'status',
-      text: `${total} ${total === 1 ? 'item' : 'items'}`,
+      text: countOf(total, 'item'),
     }),
     ...groups.flatMap((group) => [
       group.name ? el('h2', { class: 'menu-page__group', text: group.name }) : null,
@@ -251,7 +251,6 @@ function unknownPage() {
   // The same answer an unknown item gets, rather than quietly showing something else
   // and leaving the customer to wonder where the category went.
   return emptyState({
-    icon: '\u{1F50E}',
     title: 'We could not find that part of the menu',
     body: 'It may have been renamed. Every category is in the strip above.',
     action: { label: 'Back to the menu', onClick: () => navigate('/menu') },

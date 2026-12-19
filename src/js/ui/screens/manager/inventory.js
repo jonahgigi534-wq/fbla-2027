@@ -8,9 +8,10 @@ import { el, render } from '../../dom.js';
 import { showToast } from '../../components/toast.js';
 import { managerTabs, withManagerAccess } from './shell.js';
 import { getState, update } from '../../../app/store.js';
-import { ALL_ITEMS } from '../../../data/menu.js';
+import { ALL_ITEMS, findCategory } from '../../../data/menu.js';
 import { LOW_STOCK_THRESHOLD, isLowStock, stockFor } from '../../../domain/inventory.js';
 import { formatUSD } from '../../../domain/money.js';
+import { countOf } from '../../../domain/words.js';
 
 /** How many rows to show before asking the manager to narrow the search. */
 const MAX_ROWS = 40;
@@ -68,7 +69,10 @@ function stockRow(item, stockOverrides, onChanged) {
   return el('div', { class: 'stock-row' }, [
     el('div', {}, [
       el('p', { class: 'stock-row__name', text: item.name }),
-      el('p', { class: 'muted', text: `${item.categoryId} · ${formatUSD(item.priceCents)}` }),
+      el('p', {
+        class: 'muted',
+        text: `${findCategory(item.categoryId)?.name ?? item.categoryId} · ${formatUSD(item.priceCents)}`,
+      }),
     ]),
     el('span', { class: `badge ${tone}`, text: label }),
     field,
@@ -145,6 +149,7 @@ export function renderManagerInventory(container) {
       });
 
       render(container, [
+        managerTabs('/manager/inventory'),
         el('div', { class: 'page-head' }, [
           el('h1', { text: 'Inventory' }),
           el('p', {
@@ -152,7 +157,6 @@ export function renderManagerInventory(container) {
             text: `${soldOut} sold out, ${low} running low, ${ALL_ITEMS.length} items on the menu.`,
           }),
         ]),
-        managerTabs('/manager/inventory'),
 
         el('div', { class: 'menu-controls' }, [
           el('div', { class: 'menu-controls__search' }, [
@@ -180,7 +184,10 @@ export function renderManagerInventory(container) {
           class: 'result-count',
           role: 'status',
           'aria-live': 'polite',
-          text: `${matches.length} items match. Showing the first ${Math.min(matches.length, MAX_ROWS)}.`,
+          text:
+            matches.length > MAX_ROWS
+              ? `${matches.length} items match. Showing the first ${MAX_ROWS}.`
+              : `${countOf(matches.length, 'item matches', 'items match')}.`,
         }),
         el(
           'div',

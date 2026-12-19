@@ -1,13 +1,13 @@
 /**
- * Catering, which is the part of the menu that is a service rather than a product.
+ * Catering: trays, box lunches, and custom cakes for events.
  *
- * Every item needs 48 hours notice, as on the restaurant's own catering menu.
+ * Every item needs 48 hours' notice, as on the restaurant's own catering menu.
  */
 
 import { createCategory, createItem } from './menuItem.js';
 
 /** Hours of notice the kitchen needs for anything on the catering menu. */
-const CATERING_NOTICE_HOURS = 48;
+export const CATERING_NOTICE_HOURS = 48;
 
 /** Trays are made to order, so the case never holds many at once. */
 const TRAY_STOCK = 12;
@@ -35,7 +35,7 @@ export const CATERING_CATEGORIES = [
   createCategory(
     'catering-breakfast',
     'Catering Breakfast',
-    'Breakfast trays for the office. Forty eight hours notice.',
+    'Breakfast trays for the office. Forty-eight hours’ notice.',
     [
       createCateringItem(
         'tray-scrambled-eggs',
@@ -135,7 +135,7 @@ export const CATERING_CATEGORIES = [
   createCategory(
     'catering-entrees',
     'Catering Hot Entrees',
-    'Hot entree trays. Forty eight hours notice.',
+    'Hot entree trays. Forty-eight hours’ notice.',
     [
       createCateringItem(
         'tray-chicken-fried-chicken-medium',
@@ -232,7 +232,7 @@ export const CATERING_CATEGORIES = [
   createCategory(
     'catering-sandwiches-salads',
     'Catering Sandwiches & Salads',
-    'Box lunches, sandwich platters, and salad trays. Forty eight hours notice.',
+    'Box lunches, sandwich platters, and salad trays. Forty-eight hours’ notice.',
     [
       createCateringItem(
         'catering-box-lunch',
@@ -314,7 +314,7 @@ export const CATERING_CATEGORIES = [
   createCategory(
     'catering-sides-drinks',
     'Catering Sides & Drinks',
-    'Side trays and gallon drinks. Forty eight hours notice.',
+    'Side trays and gallon drinks. Forty-eight hours’ notice.',
     [
       createCateringItem(
         'tray-mashed-potatoes-medium',
@@ -433,7 +433,7 @@ export const CATERING_CATEGORIES = [
   createCategory(
     'special-orders',
     'Special Orders',
-    'Whole desserts made for your event, with a message written on top. Forty eight hours notice.',
+    'Whole desserts made for your event, with a message written on top. Forty-eight hours’ notice.',
     [
       createCateringItem(
         'catering-fruit-pie',

@@ -58,7 +58,12 @@ function dateField(id, label, key, onChange) {
       type: 'date',
       value: view[key],
       'data-focus-key': id,
+      // A date box reports a change for each part typed, and can be blank partway
+      // through. A blank is not a new range, so the report waits for a whole date.
       onChange: (event) => {
+        if (event.target.value === '') {
+          return;
+        }
         view[key] = event.target.value;
         onChange();
       },
@@ -92,12 +97,31 @@ function compareSwitch(onChange) {
 }
 
 /**
+ * Marks the range button that matches the dates in the boxes, without rebuilding them.
+ *
+ * A date typed by hand redraws only the report, so the box being typed in stays put,
+ * and this keeps the 7, 30, and 90 day buttons honest about what is showing.
+ *
+ * @param {HTMLElement} root The screen holding the controls.
+ * @returns {void}
+ */
+export function markActivePreset(root) {
+  const active = activePreset();
+  for (const preset of RANGE_PRESETS) {
+    root
+      .querySelector(`[data-focus-key="report-range-${preset.id}"]`)
+      ?.setAttribute('aria-pressed', String(preset.id === active));
+  }
+}
+
+/**
  * Builds the control bar.
  *
  * @param {Function} onChange Called after any control changes.
+ * @param {Function} onDatesChange Called after a date is typed, to redraw only the report.
  * @returns {HTMLElement} The bar.
  */
-export function controls(onChange) {
+export function controls(onChange, onDatesChange) {
   const presets = segmented({
     label: 'Date range',
     choices: RANGE_PRESETS,
@@ -115,8 +139,8 @@ export function controls(onChange) {
         el('span', { class: 'field__label', text: 'Last' }),
         presets,
       ]),
-      dateField('report-start', 'From', 'startDate', onChange),
-      dateField('report-end', 'To', 'endDate', onChange),
+      dateField('report-start', 'From', 'startDate', onDatesChange),
+      dateField('report-end', 'To', 'endDate', onDatesChange),
     ]),
     el('div', { class: 'report-controls__group' }, [
       selectField(

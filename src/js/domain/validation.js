@@ -32,9 +32,10 @@ export function validateName(value) {
   if (trimmed.length < 2) {
     return fail('That name looks too short. Please enter at least two characters.');
   }
-  // ’ is the apostrophe phones type, so O’Neil is as welcome as O'Neil.
-  if (!/^[A-Za-z][A-Za-z\s'’.-]*$/.test(trimmed)) {
-    return fail('Names can use letters, spaces, apostrophes, and hyphens only.');
+  // Letters in any language, so José and Nguyễn pass. ’ is the apostrophe phones type,
+  // so O’Neil is as welcome as O'Neil.
+  if (!/^\p{L}[\p{L}\p{M}\s'’.-]*$/u.test(trimmed)) {
+    return fail('Names can use letters, spaces, periods, apostrophes, and hyphens only.');
   }
   return OK;
 }
@@ -176,7 +177,7 @@ export function validateCardNumber(value) {
 }
 
 /**
- * Checks a card expiry in MM/YY form.
+ * Checks a card's expiration date in MM/YY form.
  *
  * @param {string} value Raw text from the field.
  * @returns {{valid: boolean, message: string|null}} The verdict.
@@ -184,10 +185,10 @@ export function validateCardNumber(value) {
 export function validateExpiryFormat(value) {
   const trimmed = String(value).trim();
   if (trimmed === '') {
-    return fail('Please enter the expiry date.');
+    return fail('Please enter the expiration date.');
   }
   if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(trimmed)) {
-    return fail('Enter the expiry as MM/YY, for example 04/29.');
+    return fail('Enter the expiration date as MM/YY, for example 04/29.');
   }
   return OK;
 }

@@ -3,7 +3,7 @@
  * screen the address bar is asking for.
  */
 
-import { addRoute, currentPath, navigate, start } from './app/router.js';
+import { addRoute, currentPath, replace, start } from './app/router.js';
 import { getState, subscribe } from './app/store.js';
 import { isUsingTemporaryStorage } from './app/storage.js';
 import { needsRestaurantFirst } from './app/restaurantGate.js';
@@ -110,13 +110,21 @@ function showScreen(name, params, isRedraw = false) {
   if (!isRedraw) {
     clearToasts();
   }
-  const focusKey = isRedraw ? document.activeElement?.dataset?.focusKey : undefined;
+  // Only a control on the page itself is put back. One in the open chat panel can share
+  // a key with a button on the page behind it, and focus would jump out of the chat.
+  const focusKey =
+    isRedraw && main.contains(document.activeElement)
+      ? document.activeElement.dataset.focusKey
+      : undefined;
   const drawn = drawScreen(name, params);
   const isNewScreen = !isRedraw || drawn !== lastDrawn;
   lastDrawn = drawn;
   renderHeader(headerSlots, currentPath());
   if (isNewScreen) {
-    main.focus({ preventScroll: true });
+    // A screen that put focus somewhere on purpose, like the PIN box, keeps it.
+    if (!main.contains(document.activeElement)) {
+      main.focus({ preventScroll: true });
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   } else if (focusKey) {
     main
@@ -147,7 +155,7 @@ function warnAboutTemporaryStorage() {
 }
 
 /*
- * The skip link moves focus rather than following its own address.
+ * The skip link moves focus instead of following its own address.
  *
  * It points at #main, which is how a skip link is written everywhere, and in a program
  * routed by the fragment that is also a request for the screen called 'main'. There is
@@ -173,7 +181,8 @@ mountHeader(header);
 warnAboutTemporaryStorage();
 mountAssistant();
 
-// A bare address should land somewhere real rather than an empty screen.
+// A bare address lands on the home screen. Replacing the entry, not adding one, means
+// the first press of Back leaves the site instead of landing on home a second time.
 if (window.location.hash === '') {
-  navigate('/home');
+  replace('/home');
 }

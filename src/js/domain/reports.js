@@ -37,7 +37,7 @@ export const TIME_GROUPINGS = ['day', 'week', 'hour'];
  * @param {object} order An order.
  * @returns {string} An ISO date such as '2026-08-14'.
  */
-export function orderDate(order) {
+function orderDate(order) {
   return localDateKey(order.placedAt);
 }
 

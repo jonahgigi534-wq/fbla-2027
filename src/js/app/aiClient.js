@@ -18,10 +18,10 @@ export const AI_MODEL_LABEL = 'Llama 3.3';
 /** Longest the panel waits before giving up and answering from the matcher. */
 const TIMEOUT_MS = 15000;
 
-/** A ceiling on answer length, well above the 80 words the model is asked for. */
+/** A ceiling on answer length, well above the 90 words the model is allowed. */
 const MAX_ANSWER_TOKENS = 300;
 
-/** Low, because answers should be factual rather than inventive. */
+/** Low, because answers should stick to the facts. */
 const TEMPERATURE = 0.3;
 
 /** Where the key is kept, apart from the rest of the saved state on purpose. */

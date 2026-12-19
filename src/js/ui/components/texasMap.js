@@ -1,43 +1,49 @@
 /**
- * The Texas map on the Find a restaurant screen, with a pin for every restaurant.
+ * The map on the Find a restaurant screen, with a numbered pin for every restaurant.
  *
- * It opens on the whole state. At that distance the six restaurants, all around
- * Houston, would sit on top of each other, so pins that crowd together become one
- * numbered bubble, and pressing it zooms in until they come apart. The map can be
- * dragged, zoomed with the wheel or the plus and minus buttons, and moved with the
- * arrow keys once it has focus.
+ * It opens on Houston, where all six restaurants are, drawn in detail from
+ * OpenStreetMap: highways, streets, bayous, lakes, parks, and the airports. Zoomed out
+ * past the city it gives way to a hand drawn map of Texas, and pins that crowd together
+ * become one numbered bubble, which zooms in until they come apart when pressed. The
+ * map can be dragged, zoomed with the wheel or the plus and minus buttons, and moved
+ * with the arrow keys once it has focus.
  *
  * Every pin is a button named for its restaurant, so the map is usable without seeing
- * it. The list beside it on the screen offers the same choices.
+ * it. The list beside it on the screen offers the same choices, under the same numbers.
  */
 
-import { el } from '../dom.js';
-import {
-  boundsOf,
-  clusterPoints,
-  fitView,
-  project,
-  toScreen,
-  zoomAround,
-} from '../../domain/geo.js';
+import { el, placeAt } from '../dom.js';
+import { boundsOf, fitView, project, toScreen, zoomAround } from '../../domain/geo.js';
 import { TEXAS_OUTLINE } from '../../data/texasMap.js';
-import { drawLabels, drawShapes } from './texasMapDrawing.js';
+import { drawShapes } from './texasMapDrawing.js';
+import { buildCanvas, showView } from './texasMapCanvas.js';
+import { drawLabels, measureLabels, placeLabels } from './texasMapLabels.js';
+import { PIN_SIZE, buildPins, layoutPins, numberPins, selectPin } from './texasMapPins.js';
 import { attachGestures, buildZoomButtons } from './texasMapControls.js';
 
-/** Pins closer than this on screen, in pixels, merge into one bubble. */
-const CLUSTER_RADIUS_PX = 34;
+/**
+ * Room kept around whatever the map fits to, in pixels: more on the right, where the
+ * zoom buttons and the pie assistant's button sit over the map.
+ */
+const FIT_PADDING = { top: 56, right: 96, bottom: 56, left: 56 };
 
-/** Room kept around whatever the map fits to, in pixels. */
-const EDGE_PADDING_PX = 56;
+/** Room kept around Texas when working out how far out the map may go, in pixels. */
+const HOME_PADDING_PX = 28;
 
-/** How far out and in the map can go, as multiples of the whole state view. */
-const ZOOM_RANGE = { out: 0.7, in: 48 };
+/** Each fit is worked out this many times over, closing in on room for every mark. */
+const FIT_PASSES = 3;
 
-/** How close a single restaurant is shown, as a multiple of the whole state view. */
-const STREET_ZOOM = 16;
+/** How far out the map can go, as a share of the view that fits all of Texas. */
+const FARTHEST_ZOOM = 0.7;
 
-/** Zoom levels at which more names appear, as multiples of the whole state view. */
-const DETAIL_ZOOM = { region: 2.4, street: 7 };
+/**
+ * Zoom levels in pixels per map unit, where a map unit is about a kilometer: the
+ * closest the map goes, and how close one restaurant is shown.
+ */
+const SCALES = { closest: 64, restaurant: 26 };
+
+/** Half the width of the dot marking a searched place, in pixels. */
+const PLACE_DOT_RADIUS_PX = 7;
 
 /** How long a flight from one view to another takes. */
 const FLY_MS = 750;
@@ -45,7 +51,7 @@ const FLY_MS = 750;
 /**
  * Whether the visitor has asked their computer for less motion.
  *
- * @returns {boolean} True when the map should jump rather than fly.
+ * @returns {boolean} True when the map should jump, not fly.
  */
 function prefersStill() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -62,96 +68,34 @@ function easeInOut(t) {
 }
 
 /**
- * Moves an overlay element to a spot on the map.
- *
- * @param {HTMLElement} node The element.
- * @param {{x: number, y: number}} spot Pixels from the map's top left corner.
- * @returns {void}
- */
-function placeAt(node, spot) {
-  node.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
-}
-
-/**
- * Builds one restaurant's pin.
- *
- * @param {object} location A restaurant from data/locations.js.
- * @param {Function} onSelect Called when the pin is pressed.
- * @returns {HTMLButtonElement} The pin.
- */
-function buildPin(location, onSelect) {
-  return el(
-    'button',
-    {
-      class: 'texas-map__pin',
-      type: 'button',
-      'aria-label': `${location.name}, ${location.street}`,
-      onClick: onSelect,
-    },
-    [
-      el('span', { class: 'texas-map__pin-head', 'aria-hidden': 'true' }),
-      el('span', { class: 'texas-map__pin-name', text: location.name, 'aria-hidden': 'true' }),
-    ]
-  );
-}
-
-/**
- * Draws everything for the current view: the shapes, the names, the pins, and the
- * bubbles that stand in for crowded pins.
+ * Shows the current view: the map itself, the pins, the searched place, and the names
+ * that fit around them. While the map moves, the drawing slides instead of being drawn
+ * again (see texasMapCanvas.js).
  *
  * @param {object} map The map's parts and state.
+ * @param {boolean} [isMoving] True for a frame of a drag, a zoom, or a flight.
  * @returns {void}
  */
-function renderMap(map) {
-  const { view, size, home } = map;
+function renderMap(map, isMoving = false) {
+  const { view, size } = map;
   if (!view) {
     return;
   }
-  const width = size.width / view.scale;
-  const height = size.height / view.scale;
-  map.shapes.setAttribute(
-    'viewBox',
-    `${view.cx - width / 2} ${view.cy - height / 2} ${width} ${height}`
-  );
-  const zoom = view.scale / home.scale;
-  map.root.dataset.detail =
-    zoom >= DETAIL_ZOOM.street ? 'street' : zoom >= DETAIL_ZOOM.region ? 'region' : 'state';
-  for (const label of map.labels) {
-    placeAt(label.node, toScreen(view, label.point, size));
-  }
+  const layers = showView(map, isMoving, () => renderMap(map));
+  const keepClear = [...map.controlBoxes, ...layoutPins(map.pins, map.bubbles, view, size)];
   if (map.place) {
-    placeAt(map.placeMarker, toScreen(view, map.place.point, size));
+    const spot = toScreen(view, map.place.point, size);
+    placeAt(map.placeMarker, spot);
+    const { width: markerWidth, height: markerHeight } = map.place;
+    const middle = spot.x - PLACE_DOT_RADIUS_PX + markerWidth / 2;
+    keepClear.push({ x: middle, y: spot.y, width: markerWidth, height: markerHeight });
   }
-  layoutPins(map);
-}
-
-/**
- * Places the pins, merging any that crowd together into a numbered bubble.
- *
- * @param {object} map The map's parts and state.
- * @returns {void}
- */
-function layoutPins(map) {
-  const spots = map.pins.map((pin) => ({ id: pin.id, ...toScreen(map.view, pin.point, map.size) }));
-  const groups = clusterPoints(spots, CLUSTER_RADIUS_PX);
-  const crowded = groups.filter((group) => group.ids.length > 1);
-  const hiddenIds = new Set(crowded.flatMap((group) => group.ids));
-  map.pins.forEach((pin, index) => {
-    pin.node.hidden = hiddenIds.has(pin.id);
-    placeAt(pin.node, spots[index]);
-  });
-  map.bubbles.forEach((bubble, index) => {
-    const group = crowded[index];
-    bubble.hidden = !group;
-    if (group) {
-      bubble.textContent = String(group.ids.length);
-      bubble.dataset.ids = group.ids.join(' ');
-      bubble.setAttribute(
-        'aria-label',
-        `${group.ids.length} restaurants here. Zoom in to see them.`
-      );
-      placeAt(bubble, group);
-    }
+  placeLabels(map.labels, {
+    view,
+    size,
+    keepClear,
+    isHoustonShown: layers.includes('houston'),
+    coveredName: map.place?.label ?? null,
   });
 }
 
@@ -160,13 +104,14 @@ function layoutPins(map) {
  *
  * @param {object} map The map's parts and state.
  * @param {{cx: number, cy: number, scale: number}} view Where to go.
+ * @param {boolean} [isMoving] True when more moves are likely to follow, as in a drag.
  * @returns {void}
  */
-function jumpTo(map, view) {
+function jumpTo(map, view, isMoving = false) {
   window.cancelAnimationFrame(map.frame);
   map.frame = null;
   map.view = view;
-  renderMap(map);
+  renderMap(map, isMoving);
 }
 
 /**
@@ -191,21 +136,52 @@ function flyTo(map, target) {
       cy: from.cy + (target.cy - from.cy) * t,
       scale: from.scale * (target.scale / from.scale) ** t,
     };
-    renderMap(map);
+    renderMap(map, t < 1);
     map.frame = t < 1 ? window.requestAnimationFrame(step) : null;
   };
   map.frame = window.requestAnimationFrame(step);
 }
 
 /**
- * The view that fits a set of map points, never closer than street level.
+ * The view that fits a set of spots, never closer than one restaurant is shown. A spot
+ * can say how far what marks it reaches above it or to its right, in pixels, such as a
+ * pin standing up from its restaurant or a searched place's name, and the whole mark
+ * is kept in view. How far that is in map units depends on the zoom being worked out,
+ * so the fit is worked out a few times, each from the zoom before.
+ *
+ * @param {object} map The map's parts and state.
+ * @param {Array<{x: number, y: number, above?: number, right?: number}>} spots Map
+ *   units, and pixels for above and right.
+ * @returns {{cx: number, cy: number, scale: number}} The view.
+ */
+function viewFitting(map, spots) {
+  const withMarks = (scale) =>
+    boundsOf(
+      spots.flatMap((spot) => [
+        spot,
+        { x: spot.x + (spot.right ?? 0) / scale, y: spot.y - (spot.above ?? 0) / scale },
+      ])
+    );
+  let view = { scale: Infinity };
+  for (let pass = 0; pass < FIT_PASSES; pass += 1) {
+    view = fitView(withMarks(view.scale), map.size, FIT_PADDING, SCALES.restaurant);
+  }
+  return view;
+}
+
+/**
+ * Shows a set of map points, and keeps them in view if the map changes size, until the
+ * customer moves the map themselves.
  *
  * @param {object} map The map's parts and state.
  * @param {Array<{x: number, y: number}>} points Map units.
- * @returns {{cx: number, cy: number, scale: number}} The view.
+ * @returns {void}
  */
-function viewFitting(map, points) {
-  return fitView(boundsOf(points), map.size, EDGE_PADDING_PX, map.home.scale * STREET_ZOOM);
+function fitTo(map, points) {
+  map.fitTarget = points;
+  if (map.view) {
+    flyTo(map, viewFitting(map, points));
+  }
 }
 
 /**
@@ -214,25 +190,26 @@ function viewFitting(map, points) {
  * @param {object} map The map's parts and state.
  * @param {number} factor More than 1 zooms in.
  * @param {{x: number, y: number}} [anchor] Pixels from the middle of the map.
- * @param {boolean} [isSmooth] Fly rather than jump.
+ * @param {boolean} [isSmooth] Fly instead of jumping.
  * @returns {void}
  */
 function zoomBy(map, factor, anchor = { x: 0, y: 0 }, isSmooth = false) {
   if (!map.view) {
     return;
   }
-  const limits = { min: map.home.scale * ZOOM_RANGE.out, max: map.home.scale * ZOOM_RANGE.in };
+  const limits = { min: map.home.scale * FARTHEST_ZOOM, max: SCALES.closest };
   const target = zoomAround(map.view, factor, anchor, limits);
   if (isSmooth) {
     flyTo(map, target);
   } else {
-    jumpTo(map, target);
+    jumpTo(map, target, true);
   }
 }
 
 /**
- * Keeps the map's idea of its own size current, and opens on the whole state the
- * first time it has one.
+ * Keeps the map's idea of its own size current. The first time it has one, it notes
+ * how big every name is. Until the customer moves the map, a change of size fits the
+ * map again to whatever it was asked to show, all the restaurants at first.
  *
  * @param {object} map The map's parts and state.
  * @returns {void}
@@ -244,41 +221,55 @@ function watchSize(map) {
       return;
     }
     map.size = { width: box.width, height: box.height };
-    map.home = fitView(map.texasBounds, map.size, EDGE_PADDING_PX / 2, Infinity);
+    map.home = fitView(map.texasBounds, map.size, HOME_PADDING_PX, Infinity);
+    map.controlBoxes = map.controls.map((node) => {
+      const room = node.getBoundingClientRect();
+      return {
+        x: room.left - box.left + room.width / 2,
+        y: room.top - box.top + room.height / 2,
+        width: room.width,
+        height: room.height,
+      };
+    });
     if (!map.view) {
-      map.view = map.home;
+      measureLabels(map.labels);
+      map.fitTarget ??= map.pinSpots;
     }
-    renderMap(map);
+    if (map.fitTarget) {
+      jumpTo(map, viewFitting(map, map.fitTarget));
+    } else {
+      renderMap(map);
+    }
   };
   if ('ResizeObserver' in window) {
     new ResizeObserver(measure).observe(map.root);
   } else {
     window.addEventListener('resize', measure);
   }
+  document.fonts?.ready.then(() => {
+    measureLabels(map.labels);
+    renderMap(map);
+  });
 }
 
 /**
  * Builds the map.
  *
  * @param {object} options What it shows and does.
- * @param {object[]} options.locations The restaurants, each with id, lon, and lat.
+ * @param {object[]} options.locations The restaurants, each with id, name, street, lon,
+ *   and lat.
  * @param {Function} options.onSelect Called with a restaurant's id when its pin is pressed.
- * @returns {object} The element, and what the screen can ask of it: select, show a
- *   restaurant, show a searched place, or show every restaurant.
+ * @returns {object} The element, and what the screen can ask of it: number the pins,
+ *   select one, show a restaurant, show a searched place, or show every restaurant.
  */
 export function createTexasMap({ locations, onSelect }) {
   const { layer, labels } = drawLabels();
+  const { pins, bubbles } = buildPins(locations, onSelect);
   const map = {
     shapes: drawShapes(),
     labels,
-    pins: locations.map((location) => ({
-      id: location.id,
-      point: project(location.lon, location.lat),
-      node: buildPin(location, () => onSelect(location.id)),
-    })),
-    bubbles: locations.map(() =>
-      el('button', { class: 'texas-map__cluster', type: 'button', hidden: true })
-    ),
+    pins,
+    bubbles,
     placeMarker: el('div', { class: 'texas-map__place', hidden: true, 'aria-hidden': 'true' }),
     texasBounds: boundsOf(TEXAS_OUTLINE.map(([lon, lat]) => project(lon, lat))),
     size: { width: 0, height: 0 },
@@ -286,73 +277,96 @@ export function createTexasMap({ locations, onSelect }) {
     home: null,
     place: null,
     frame: null,
+    pinSpots: pins.map((pin) => ({ ...pin.point, above: PIN_SIZE.height })),
+    fitTarget: null,
+    controls: [],
+    controlBoxes: [],
+    lineScale: null,
+    drawnView: null,
+    drawnLayers: [],
+    settleTimer: null,
   };
-  const pointsFor = (ids) => map.pins.filter((pin) => ids.includes(pin.id)).map((pin) => pin.point);
-  for (const bubble of map.bubbles) {
-    bubble.addEventListener('click', () =>
-      flyTo(map, viewFitting(map, pointsFor(bubble.dataset.ids.split(' '))))
-    );
+  map.canvas = buildCanvas(map.shapes);
+  const spotsFor = (ids) => map.pinSpots.filter((_, index) => ids.includes(pins[index].id));
+  map.fitTarget = map.pinSpots;
+  for (const bubble of bubbles) {
+    bubble.addEventListener('click', () => fitTo(map, spotsFor(bubble.dataset.ids.split(' '))));
   }
+  // A move the customer makes stops the map fitting itself to anything.
+  const byHand =
+    (move) =>
+    (...args) => {
+      map.fitTarget = null;
+      move(...args);
+    };
+  // The zoom buttons and the credit sit over the map, so no name is written under them.
+  map.controls = [
+    buildZoomButtons(byHand((factor) => zoomBy(map, factor, undefined, true))),
+    el('p', { class: 'texas-map__credit', text: '© OpenStreetMap contributors' }),
+  ];
   map.root = el(
     'div',
     {
       class: 'texas-map',
       role: 'region',
       tabindex: '0',
-      'aria-label': 'Map of Texas with every House of Pies. Use the arrow keys to move it.',
+      'aria-label': 'Map of every House of Pies. Use the arrow keys to move it.',
     },
     [
-      map.shapes,
+      map.canvas,
       layer,
       el('div', { class: 'texas-map__pins' }, [
         map.placeMarker,
-        ...map.pins.map((pin) => pin.node),
-        ...map.bubbles,
+        ...pins.map((pin) => pin.node),
+        ...bubbles,
       ]),
-      buildZoomButtons((factor) => zoomBy(map, factor, undefined, true)),
+      ...map.controls,
     ]
   );
   watchSize(map);
   attachGestures(map.root, {
     view: () => map.view,
-    move: (view, isSmooth) => (isSmooth ? flyTo(map, view) : jumpTo(map, view)),
-    zoom: (factor, anchor, isSmooth) => zoomBy(map, factor, anchor, isSmooth),
+    move: byHand((view, isSmooth) => (isSmooth ? flyTo(map, view) : jumpTo(map, view, true))),
+    zoom: byHand((factor, anchor, isSmooth) => zoomBy(map, factor, anchor, isSmooth)),
   });
 
   return {
     element: map.root,
+    setOrder(ids) {
+      numberPins(pins, ids);
+    },
     select(id) {
-      for (const pin of map.pins) {
-        pin.node.classList.toggle('texas-map__pin--selected', pin.id === id);
-      }
+      selectPin(pins, id);
+      renderMap(map, map.frame !== null);
     },
     showLocation(id) {
-      if (map.view) {
-        flyTo(map, viewFitting(map, pointsFor([id])));
+      const [point] = spotsFor([id]);
+      if (!map.view) {
+        map.fitTarget = [point];
+        return;
       }
+      map.fitTarget = null;
+      const scale = Math.min(SCALES.closest, Math.max(map.view.scale, SCALES.restaurant));
+      flyTo(map, { cx: point.x, cy: point.y - PIN_SIZE.height / 2 / scale, scale });
     },
     showPlace(place, nearestId) {
-      map.place = place ? { ...place, point: project(place.lon, place.lat) } : null;
       map.placeMarker.hidden = !place;
       map.placeMarker.textContent = place ? place.label : '';
-      for (const label of map.labels) {
-        const isCovered = place !== null && label.node.textContent === place.label;
-        label.node.classList.toggle('texas-map__label--covered', isCovered);
-      }
-      if (place && map.view) {
-        flyTo(map, viewFitting(map, [map.place.point, ...pointsFor([nearestId])]));
+      map.place = place
+        ? {
+            label: place.label,
+            point: project(place.lon, place.lat),
+            width: map.placeMarker.offsetWidth,
+            height: map.placeMarker.offsetHeight,
+          }
+        : null;
+      if (place) {
+        const placeSpot = { ...map.place.point, right: map.place.width - PLACE_DOT_RADIUS_PX };
+        fitTo(map, [placeSpot, ...spotsFor([nearestId])]);
       }
     },
     showAll() {
-      if (map.view) {
-        flyTo(
-          map,
-          viewFitting(
-            map,
-            map.pins.map((pin) => pin.point)
-          )
-        );
-      }
+      fitTo(map, map.pinSpots);
     },
   };
 }

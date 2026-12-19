@@ -10,21 +10,7 @@
 import { el, render } from '../dom.js';
 import { formatUSD } from '../../domain/money.js';
 import { TIP_PRESETS_BASIS_POINTS } from '../../domain/pricing.js';
-
-/**
- * Builds one labelled money row.
- *
- * @param {string} label What the row is.
- * @param {number} cents The amount, in whole cents.
- * @param {boolean} [isGrand] Whether this is the final total.
- * @returns {HTMLElement} The row.
- */
-function totalRow(label, cents, isGrand = false) {
-  return el('div', { class: `total-row${isGrand ? ' total-row--grand' : ''}` }, [
-    el('span', { text: label }),
-    el('span', { class: 'price', text: formatUSD(cents) }),
-  ]);
-}
+import { totalRows } from '../components/totals.js';
 
 /**
  * Names one tip rate the way a customer would say it.
@@ -34,23 +20,6 @@ function totalRow(label, cents, isGrand = false) {
  */
 function tipLabel(basisPoints) {
   return basisPoints === 0 ? 'No tip' : `${basisPoints / 100}%`;
-}
-
-/**
- * Builds the rows of the totals block, in the order the money moves through them.
- *
- * @param {object} totals Totals from domain/pricing.js.
- * @returns {Array<HTMLElement|null>} The rows.
- */
-function totalRows(totals) {
-  return [
-    totalRow('Subtotal', totals.subtotal),
-    totals.discount > 0 ? totalRow('Discount', -totals.discount) : null,
-    totals.deliveryFee > 0 ? totalRow('Delivery', totals.deliveryFee) : null,
-    totalRow('Sales tax, 8.25%', totals.tax),
-    totals.tip > 0 ? totalRow('Tip', totals.tip) : null,
-    totalRow('Total', totals.total, true),
-  ];
 }
 
 /**
@@ -80,13 +49,14 @@ function tipChips(selected, onChoose) {
  *
  * @param {object} options What to show and what the buttons do.
  * @param {object[]} options.cart The cart lines.
+ * @param {string} options.orderTypeId 'pickup', 'delivery', or 'dine-in'.
  * @param {Function} options.totalsFor Given a tip rate, returns the totals for it.
  * @param {Function} options.onPlace Called with the chosen tip rate when Place order
  *   is pressed.
  * @param {Function} options.onBack Called when the customer wants the cart again.
  * @returns {HTMLElement} The summary aside.
  */
-export function checkoutSummary({ cart, totalsFor, onPlace, onBack }) {
+export function checkoutSummary({ cart, orderTypeId, totalsFor, onPlace, onBack }) {
   let tipBasisPoints = 0;
   const totalsBox = el('div', { class: 'totals' });
   const tipBox = el('div', { class: 'tip-choices' });
@@ -97,7 +67,7 @@ export function checkoutSummary({ cart, totalsFor, onPlace, onBack }) {
    * @returns {void}
    */
   function draw() {
-    render(totalsBox, totalRows(totalsFor(tipBasisPoints)));
+    render(totalsBox, totalRows(totalsFor(tipBasisPoints), { orderTypeId }));
     render(
       tipBox,
       tipChips(tipBasisPoints, (chosen) => {

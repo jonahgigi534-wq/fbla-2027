@@ -79,7 +79,7 @@ function addButton(item) {
 export function itemCard(item, onOpen) {
   const isSoldOut = item.stock === 0;
   // Every tile gets a picture area so the grid keeps one rhythm. An item with no
-  // photograph gets a drawn tile rather than an empty box.
+  // photograph gets a drawn tile instead of an empty box.
   const media = el('div', { class: 'item-card__media' }, [
     item.photo
       ? el('img', { src: item.photo.src, alt: '', loading: 'lazy' })

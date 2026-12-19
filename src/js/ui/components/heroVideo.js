@@ -126,11 +126,11 @@ function buildHero({ onSeeMenu, onOrder }) {
     film,
     el('div', { class: 'hero-video__shade', 'aria-hidden': 'true' }),
     el('div', { class: 'hero-video__content' }, [
-      el('p', { class: 'hero-video__eyebrow', text: 'A Houston tradition since 1967' }),
-      el('h1', { class: 'hero-video__title', id: 'hero-title' }, [
-        'Order House of Pies, ',
-        el('span', { class: 'hero-video__title-line', text: 'however you like it' }),
-      ]),
+      el('h1', { class: 'hero-video__title', id: 'hero-title', text: 'Order House of Pies' }),
+      el('p', {
+        class: 'hero-video__lede',
+        text: 'Pickup, delivery, or dine in. Baking pies in Houston since 1967.',
+      }),
       el('div', { class: 'hero-video__actions' }, [
         el(
           'button',

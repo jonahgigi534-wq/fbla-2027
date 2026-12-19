@@ -1,14 +1,16 @@
 /**
- * Ninety days of past orders, generated rather than stored.
+ * Ninety days of past orders, generated from a fixed seed.
  *
- * Generated from a fixed seed, so the same ninety days appear on every machine and any
+ * The seed never changes, so the same ninety days appear on every machine and any
  * figure quoted from the reports stays true.
  */
 
 import { ALL_ITEMS } from './menu.js';
 import { LOCATIONS } from './locations.js';
-import { calculateOrderTotals } from '../domain/pricing.js';
-import { CANCELED } from '../domain/orders.js';
+import { DELIVERY_MINIMUM_CENTS, calculateOrderTotals, subtotalCents } from '../domain/pricing.js';
+import { CANCELED, ORDER_STATUSES } from '../domain/orders.js';
+import { localDateKey } from '../domain/localDates.js';
+import { MINIMUM_PREP_MINUTES, formatSlot, roundUpToSlot } from '../domain/slots.js';
 
 /** Fixed seed. Change it and every figure in the reports changes with it. */
 const SEED = 19670425;
@@ -30,13 +32,23 @@ const DEMO_CUSTOMER_SHARE = 0.03;
 /** Chance that a restaurant takes a catering booking on any given day. */
 const CATERING_CHANCE_PER_DAY = 0.13;
 
-/**
- * Share of past orders that were canceled rather than collected.
- */
+/** Share of past orders that were canceled. */
 const CANCELED_SHARE = 0.04;
 
 /** The most items one generated order can contain. */
 const MAX_LINES_PER_ORDER = 3;
+
+/** Share of order lines that are one of a thing. Two happens, three is rare. */
+const SINGLE_QUANTITY_SHARE = 0.72;
+
+/** Share of a day's orders placed in the morning. The rest come at dinner. */
+const MORNING_SHARE = 0.45;
+
+/** First and last hour orders are placed in, for each part of the day. */
+const ORDER_HOURS = { morning: [7, 11], dinner: [17, 21], catering: [9, 16] };
+
+/** How orders split by type: three pickups to each delivery and each dine in. */
+const ORDER_TYPE_MIX = ['pickup', 'pickup', 'pickup', 'delivery', 'dine-in'];
 
 /**
  * A small, fast, seeded pseudorandom number generator.
@@ -127,17 +139,16 @@ function buildCateringPool() {
 }
 
 /**
- * Builds one generated order.
+ * Builds one generated order, all but its number.
  *
  * @param {object} options What to build.
  * @param {Function} options.random The seeded generator.
  * @param {object[]} options.pool Weighted item pool.
  * @param {object} options.location Which restaurant.
  * @param {Date} options.placedAt When it was placed.
- * @param {number} options.orderNumber The order number to assign.
- * @returns {object} An order in the same shape a real one takes.
+ * @returns {object} An order in the shape a real one takes, waiting for numberOrder.
  */
-function buildOrder({ random, pool, location, placedAt, orderNumber }) {
+function buildOrder({ random, pool, location, placedAt }) {
   const lines = [];
   const lineCount = pickBetween(random, 1, MAX_LINES_PER_ORDER);
 
@@ -147,40 +158,57 @@ function buildOrder({ random, pool, location, placedAt, orderNumber }) {
       continue;
     }
     lines.push({
-      lineId: `seed-${orderNumber}-${index}`,
       itemId: item.id,
       name: item.name,
       priceCents: item.priceCents,
       categoryId: item.categoryId,
       leadTimeHours: item.leadTimeHours,
-      // Most tickets are one of a thing. Two happens, three is rare.
-      quantity: random() < 0.72 ? 1 : pickBetween(random, 2, 3),
+      quantity: random() < SINGLE_QUANTITY_SHARE ? 1 : pickBetween(random, 2, 3),
       note: '',
     });
   }
 
-  const orderTypeId = pick(random, ['pickup', 'pickup', 'pickup', 'delivery', 'dine-in']);
+  const drawnType = pick(random, ORDER_TYPE_MIX);
+  // Checkout turns down a delivery under the minimum, so a small order is a pickup.
+  const isTooSmallToDeliver =
+    drawnType === 'delivery' && subtotalCents(lines) < DELIVERY_MINIMUM_CENTS;
+  const orderTypeId = isTooSmallToDeliver ? 'pickup' : drawnType;
   const totals = calculateOrderTotals(lines, { orderTypeId });
-  const status = random() < CANCELED_SHARE ? CANCELED : 'Complete';
+  const status = random() < CANCELED_SHARE ? CANCELED : ORDER_STATUSES.at(-1);
+  // Ready at the first slot the kitchen could make, the way a real order is.
+  const readyMinute = roundUpToSlot(
+    placedAt.getHours() * 60 + placedAt.getMinutes() + MINIMUM_PREP_MINUTES
+  );
 
   return {
-    orderNumber,
     placedAt: placedAt.toISOString(),
     locationId: location.id,
     orderTypeId,
     status,
     lines,
     customer: { name: 'Guest', phone: '', email: '', street: null, zip: null },
-    // From the order number rather than the generator, so adding it left every other
-    // generated figure where it was.
-    cardLastFour: String(1000 + ((orderNumber * 7919) % 9000)),
-    slotKey: `${placedAt.toISOString().slice(0, 10)}:${placedAt.getHours() * 60}`,
-    // A canceled order was never collected, so its receipt should not say it was.
-    slotLabel: status === CANCELED ? 'Not collected' : 'Collected',
+    slotKey: `${localDateKey(placedAt)}:${readyMinute}`,
+    slotLabel: formatSlot(readyMinute),
     promoCode: null,
     totals,
     isSeeded: true,
     isDemoCustomer: random() < DEMO_CUSTOMER_SHARE,
+  };
+}
+
+/**
+ * Gives a generated order its number, and the fields worked out from that number.
+ *
+ * @param {object} order A generated order without a number.
+ * @param {number} orderNumber The number to give it.
+ * @returns {object} A numbered copy of the order.
+ */
+function numberOrder(order, orderNumber) {
+  return {
+    orderNumber,
+    ...order,
+    lines: order.lines.map((line, index) => ({ lineId: `seed-${orderNumber}-${index}`, ...line })),
+    cardLastFour: String(1000 + ((orderNumber * 7919) % 9000)),
   };
 }
 
@@ -195,7 +223,6 @@ export function generateSeedOrders(today = new Date()) {
   const pool = buildWeightedPool();
   const cateringPool = buildCateringPool();
   const orders = [];
-  let orderNumber = 1;
 
   for (let daysAgo = DAYS_OF_HISTORY; daysAgo >= 1; daysAgo -= 1) {
     const day = new Date(today);
@@ -208,30 +235,41 @@ export function generateSeedOrders(today = new Date()) {
 
       for (let index = 0; index < count; index += 1) {
         const placedAt = new Date(day);
-        // Two humps, breakfast and dinner, rather than orders spread flat over the day.
-        const isMorning = random() < 0.45;
+        // Orders come in two humps, breakfast and dinner.
+        const [firstHour, lastHour] =
+          random() < MORNING_SHARE ? ORDER_HOURS.morning : ORDER_HOURS.dinner;
         placedAt.setHours(
-          isMorning ? pickBetween(random, 7, 11) : pickBetween(random, 17, 21),
+          pickBetween(random, firstHour, lastHour),
           pickBetween(random, 0, 59),
           0,
           0
         );
-        orders.push(buildOrder({ random, pool, location, placedAt, orderNumber }));
-        orderNumber += 1;
+        orders.push(buildOrder({ random, pool, location, placedAt }));
       }
 
       // Catering runs at roughly two bookings a week per restaurant, placed during
-      // office hours rather than at the breakfast or dinner rush.
+      // office hours.
       if (random() < CATERING_CHANCE_PER_DAY) {
         const placedAt = new Date(day);
-        placedAt.setHours(pickBetween(random, 9, 16), pickBetween(random, 0, 59), 0, 0);
-        orders.push(buildOrder({ random, pool: cateringPool, location, placedAt, orderNumber }));
-        orderNumber += 1;
+        const [firstHour, lastHour] = ORDER_HOURS.catering;
+        placedAt.setHours(
+          pickBetween(random, firstHour, lastHour),
+          pickBetween(random, 0, 59),
+          0,
+          0
+        );
+        orders.push(buildOrder({ random, pool: cateringPool, location, placedAt }));
       }
     }
   }
 
-  return orders.sort((a, b) => new Date(b.placedAt) - new Date(a.placedAt));
+  // Numbered once they are in time order, so a later order always has a higher number,
+  // the way a register counts. Numbering them as they are generated would go restaurant
+  // by restaurant through each day, and the order list would jump around.
+  return orders
+    .sort((a, b) => new Date(a.placedAt) - new Date(b.placedAt))
+    .map((order, index) => numberOrder(order, index + 1))
+    .reverse();
 }
 
 /**

@@ -6,10 +6,7 @@
  * same spot always closes what it opened.
  */
 
-import { el } from '../dom.js';
-
-/** The SVG namespace, which createElement does not use. */
-const SVG_NS = 'http://www.w3.org/2000/svg';
+import { el, svgEl } from '../dom.js';
 
 /** A speech bubble with three dots in it, on a 24 unit grid. */
 const CHAT_PATHS = [
@@ -28,17 +25,16 @@ const CLOSE_PATHS = ['M6 6l12 12M18 6L6 18'];
  * @returns {SVGElement} The icon, hidden from screen readers.
  */
 function drawIcon(modifier, paths) {
-  const icon = document.createElementNS(SVG_NS, 'svg');
-  icon.setAttribute('class', `assistant-launcher__icon assistant-launcher__icon--${modifier}`);
-  icon.setAttribute('viewBox', '0 0 24 24');
-  icon.setAttribute('aria-hidden', 'true');
-  icon.setAttribute('focusable', 'false');
-  for (const data of paths) {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', data);
-    icon.append(path);
-  }
-  return icon;
+  return svgEl(
+    'svg',
+    {
+      class: `assistant-launcher__icon assistant-launcher__icon--${modifier}`,
+      viewBox: '0 0 24 24',
+      'aria-hidden': 'true',
+      focusable: 'false',
+    },
+    paths.map((d) => svgEl('path', { d }))
+  );
 }
 
 /**

@@ -9,6 +9,7 @@
  */
 
 import { formatUSD } from './money.js';
+import { LOW_STOCK_THRESHOLD } from './inventory.js';
 import { normalize, tokenize } from './assistant.js';
 import {
   MAX_SHOWN,
@@ -17,7 +18,7 @@ import {
   questionAspect,
 } from './menuQuestions.js';
 
-/** Words that ask a question rather than name food, dropped before a menu search. */
+/** Words that ask a question instead of naming food, dropped before a menu search. */
 const QUESTION_WORDS = new Set([
   'where',
   'how',
@@ -72,9 +73,6 @@ const PLACE_WORDS = new Set([
   'houston',
 ]);
 
-/** At or below this many left, the answer says to order soon. */
-const LOW_STOCK = 8;
-
 /**
  * Writes each item's name with its price.
  *
@@ -95,30 +93,38 @@ function stockSentence(item) {
   if (item.stock === 0) {
     return `${item.name} is sold out right now.`;
   }
-  if (item.stock <= LOW_STOCK) {
+  if (item.stock <= LOW_STOCK_THRESHOLD) {
     return `Only ${item.stock} of ${item.name} left right now, so order soon.`;
   }
   return `${item.name} is in stock right now.`;
 }
 
-/** Diet questions with a yes or no answer, and how each one is decided. */
+/**
+ * Diet questions with a yes or no answer, and how each one is decided.
+ *
+ * The allergy checks read the ingredient list, which can prove an allergen is there
+ * but never that it is not, so they only ever give a straight no.
+ */
 const DIET_CHECKS = [
   {
     words: ['gluten', 'wheat'],
     label: 'gluten free',
     reason: 'wheat',
+    isAllergy: true,
     isSafe: (item) => !item.allergens.includes('wheat'),
   },
   {
     words: ['nut', 'nuts', 'peanut', 'peanuts'],
     label: 'nut free',
     reason: 'nuts',
+    isAllergy: true,
     isSafe: (item) => !item.allergens.some((id) => id === 'tree-nut' || id === 'peanut'),
   },
   {
     words: ['dairy', 'lactose', 'milk'],
     label: 'dairy free',
     reason: 'dairy',
+    isAllergy: true,
     isSafe: (item) => !item.allergens.includes('dairy'),
   },
   {
@@ -160,11 +166,14 @@ function dietSentence(item, question, allergenLabels) {
     allergens.length > 0
       ? `Going by its ingredients it contains ${allergens.join(', ')}.`
       : 'Going by its ingredients it has none of the common allergens.';
+  if (check && !check.isSafe(item)) {
+    return `No, ${item.name} is not ${check.label}. It has ${check.reason} in it. ${allergenPart}`;
+  }
+  if (check?.isAllergy) {
+    return `${item.name} does not list ${check.reason} in its ingredients, but the kitchen shares its surfaces, so please tell the restaurant when you order.`;
+  }
   if (check) {
-    const verdict = check.isSafe(item)
-      ? `Yes, ${item.name} is ${check.label}.`
-      : `No, ${item.name} is not ${check.label}. It has ${check.reason} in it.`;
-    return `${verdict} ${allergenPart}`;
+    return `Yes, ${item.name} is ${check.label}. ${allergenPart}`;
   }
   const tags = item.dietaryTags.map((tag) => tag.replace('-', ' '));
   const tagPart = tags.length > 0 ? `It is ${tags.join(' and ')}.` : 'It has no dietary tags.';
@@ -191,7 +200,7 @@ function asSentence(text) {
  * @param {object} context.allergenLabels Allergen id to a readable name.
  * @returns {{text: string, items: object[], links: object[]}} The answer.
  */
-export function answerAboutItems(found, question, { sections, allergenLabels }) {
+function answerAboutItems(found, question, { sections, allergenLabels }) {
   const aspect = questionAspect(question);
   const first = found[0];
   const section = sections.find((candidate) => candidate.id === first.sectionId);
@@ -222,7 +231,7 @@ export function answerAboutItems(found, question, { sections, allergenLabels }) 
  * @param {object[]} items Every item, with live stock.
  * @returns {{text: string, items: object[], links: object[]}} The answer.
  */
-export function answerAboutCategory(mention, items) {
+function answerAboutCategory(mention, items) {
   const inCategory = items.filter((item) => item[mention.key] === mention.id);
   const prices = inCategory.map((item) => item.priceCents);
   const lowest = Math.min(...prices);
@@ -284,7 +293,7 @@ function isTopicAsked(topic, question) {
  * @returns {{text: string, items: object[], links: object[]}|null} An answer, or null
  *   when nothing on the menu matches.
  */
-export function searchAnswer(question, items, search) {
+function searchAnswer(question, items, search) {
   const foodWords = foodWordsOf(question);
   if (foodWords.length === 0) {
     return null;

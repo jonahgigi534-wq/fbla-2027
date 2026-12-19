@@ -8,15 +8,12 @@
  */
 
 import { sliceAngle } from '../../domain/pieWheel.js';
-import { el } from '../dom.js';
+import { el, svgEl } from '../dom.js';
 
-/** The SVG namespace, which createElement does not use. */
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-/** Wheel radius in drawing units. The viewBox is centred on the wheel. */
+/** Wheel radius in drawing units. The viewBox is centered on the wheel. */
 const RADIUS = 1000;
 
-/** The photo in each slice, and how far out from the middle its centre sits. */
+/** The photo in each slice, and how far out from the middle its center sits. */
 const PHOTO_WIDTH = 540;
 const PHOTO_HEIGHT = 405;
 const PHOTO_DISTANCE = 800;
@@ -24,23 +21,6 @@ const PHOTO_DISTANCE = 800;
 /** Where the rim's ring and the studs on it are drawn. */
 const RIM_RADIUS = 990;
 const STUD_RADIUS = 9;
-
-/**
- * Builds an SVG element. The DOM helper makes HTML elements, which SVG ignores.
- *
- * @param {string} tag SVG tag name.
- * @param {object} attributes Attributes to set.
- * @param {Element[]} [children] Child elements.
- * @returns {SVGElement} The element.
- */
-function svg(tag, attributes, children = []) {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [key, value] of Object.entries(attributes)) {
-    node.setAttribute(key, String(value));
-  }
-  node.append(...children);
-  return node;
-}
 
 /**
  * A point on the wheel, measured clockwise from the top.
@@ -80,7 +60,7 @@ function slicePath(index, count) {
 function drawSlice(pie, index, count) {
   const clipId = `pie-wheel-slice-${index}`;
   const outline = slicePath(index, count);
-  const photo = svg('image', {
+  const photo = svgEl('image', {
     href: pie.photo.src,
     x: -PHOTO_WIDTH / 2,
     y: -PHOTO_DISTANCE - PHOTO_HEIGHT / 2,
@@ -90,9 +70,9 @@ function drawSlice(pie, index, count) {
     transform: `rotate(${index * sliceAngle(count)})`,
   });
   return {
-    clip: svg('clipPath', { id: clipId }, [svg('path', { d: outline })]),
-    slice: svg('g', { 'clip-path': `url(#${clipId})` }, [
-      svg('path', { d: outline, class: 'pie-wheel__fill' }),
+    clip: svgEl('clipPath', { id: clipId }, [svgEl('path', { d: outline })]),
+    slice: svgEl('g', { 'clip-path': `url(#${clipId})` }, [
+      svgEl('path', { d: outline, class: 'pie-wheel__fill' }),
       photo,
     ]),
   };
@@ -110,11 +90,11 @@ function drawDividers(count) {
   return {
     lines: angles.map((angle) => {
       const end = pointAt(angle, RADIUS);
-      return svg('line', { x1: 0, y1: 0, x2: end.x, y2: end.y, class: 'pie-wheel__divider' });
+      return svgEl('line', { x1: 0, y1: 0, x2: end.x, y2: end.y, class: 'pie-wheel__divider' });
     }),
     studs: angles.map((angle) => {
       const spot = pointAt(angle, RIM_RADIUS);
-      return svg('circle', { cx: spot.x, cy: spot.y, r: STUD_RADIUS, class: 'pie-wheel__stud' });
+      return svgEl('circle', { cx: spot.x, cy: spot.y, r: STUD_RADIUS, class: 'pie-wheel__stud' });
     }),
   };
 }
@@ -128,7 +108,7 @@ function drawDividers(count) {
 export function drawWheel(pies) {
   const parts = pies.map((pie, index) => drawSlice(pie, index, pies.length));
   const { lines, studs } = drawDividers(pies.length);
-  const drawing = svg(
+  const drawing = svgEl(
     'svg',
     {
       class: 'pie-wheel__drawing',
@@ -137,14 +117,14 @@ export function drawWheel(pies) {
       focusable: 'false',
     },
     [
-      svg(
+      svgEl(
         'defs',
         {},
         parts.map((part) => part.clip)
       ),
       ...parts.map((part) => part.slice),
       ...lines,
-      svg('circle', { r: RIM_RADIUS, class: 'pie-wheel__rim' }),
+      svgEl('circle', { r: RIM_RADIUS, class: 'pie-wheel__rim' }),
       ...studs,
     ]
   );

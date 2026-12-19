@@ -187,6 +187,16 @@ function metricOption(metric) {
 }
 
 /**
+ * Tells whether a measure is an amount of money, held in cents.
+ *
+ * @param {string} metric One of the METRIC_OPTIONS ids.
+ * @returns {boolean} True for revenue and average order.
+ */
+export function isMoneyMetric(metric) {
+  return metricOption(metric)?.isMoney === true;
+}
+
+/**
  * Formats a measure for display.
  *
  * @param {number} value The figure.
@@ -194,7 +204,7 @@ function metricOption(metric) {
  * @returns {string} Money or a plain count.
  */
 export function formatMetric(value, metric) {
-  return metricOption(metric)?.isMoney ? formatUSD(value) : value.toLocaleString('en-US');
+  return isMoneyMetric(metric) ? formatUSD(value) : value.toLocaleString('en-US');
 }
 
 /**
@@ -205,7 +215,7 @@ export function formatMetric(value, metric) {
  * @returns {string} For example "$1.2k" or "340".
  */
 export function formatMetricShort(value, metric) {
-  const isMoney = metricOption(metric)?.isMoney;
+  const isMoney = isMoneyMetric(metric);
   const amount = isMoney ? value / 100 : value;
   const short =
     Math.abs(amount) >= 1000 ? `${Math.round(amount / 100) / 10}k` : String(Math.round(amount));

@@ -159,6 +159,10 @@ describe('matching an address to a screen', () => {
     });
   });
 
+  test('an address with a stray percent sign matches nothing instead of crashing', () => {
+    assert.equal(matchPath('/item/50%'), null);
+  });
+
   test('decodes a parameter that was encoded into the address', () => {
     assert.deepEqual(matchPath('/menu/whole%20cakes'), {
       name: 'category',

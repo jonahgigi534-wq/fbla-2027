@@ -34,7 +34,7 @@ export function clampPage(page, total, perView) {
 /**
  * How many cards the track shifts left to show a given page.
  *
- * The last page backfills to a full screen rather than leaving a gap.
+ * The last page backfills to a full screen, so it never ends on a gap.
  *
  * @param {number} total How many cards there are.
  * @param {number} perView How many fit on screen at once.

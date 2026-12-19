@@ -6,7 +6,7 @@
  */
 
 /** The stages an order passes through, in order. */
-export const ORDER_STATUSES = ['Received', 'Baking', 'Ready', 'Complete'];
+export const ORDER_STATUSES = Object.freeze(['Received', 'Baking', 'Ready', 'Complete']);
 
 /** An order the customer or the restaurant called off. */
 export const CANCELED = 'Canceled';
@@ -60,18 +60,26 @@ export function canModify(order) {
   return order.status === ORDER_STATUSES[0];
 }
 
+/** What a finished order says, by how it reached the customer. */
+const FINISHED_MESSAGES = {
+  pickup: 'Picked up. Thanks for ordering.',
+  delivery: 'Delivered. Thanks for ordering.',
+  'dine-in': 'Served. Thanks for coming in.',
+};
+
 /**
  * Describes what is happening to an order, for the tracker on the order screen.
  *
  * @param {object} order An order.
  * @returns {string} A sentence a customer can read.
  */
-export function describeStatus(order) {
+export function describeOrderStatus(order) {
+  const isDelivery = order.orderTypeId === 'delivery';
   const messages = {
     Received: 'We have your order and the kitchen is about to start.',
     Baking: 'Your order is being made right now.',
-    Ready: 'Ready and waiting at the counter.',
-    Complete: 'Collected. Thanks for ordering.',
+    Ready: isDelivery ? 'Packed and waiting for the driver.' : 'Ready and waiting at the counter.',
+    Complete: FINISHED_MESSAGES[order.orderTypeId] ?? 'Finished. Thanks for ordering.',
     [CANCELED]: 'This order was canceled and nothing was charged.',
   };
   return messages[order.status] ?? 'Status unknown.';

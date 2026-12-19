@@ -27,7 +27,9 @@ import { stockFor } from '../domain/inventory.js';
 import { SECTIONS } from '../data/menu.js';
 import { DAY_NAMES, LOCATIONS } from '../data/locations.js';
 import { PROMOS, findPromo } from '../data/promos.js';
+import { CATERING_NOTICE_HOURS } from '../data/menu-catering.js';
 import { HELP_ARTICLES } from '../data/helpArticles.js';
+import { SITE_PATHS, describeRoute } from '../data/sitePaths.js';
 
 /** Earlier questions and answers, oldest first. Replaced, never edited in place. */
 let history = [];
@@ -62,9 +64,11 @@ function gatherFacts(now) {
       deliveryFeeCents: DELIVERY_FEE_CENTS,
       freeDeliveryCents: FREE_DELIVERY_THRESHOLD_CENTS,
       deliveryMinimumCents: DELIVERY_MINIMUM_CENTS,
+      cateringNoticeHours: CATERING_NOTICE_HOURS,
       promos: PROMOS,
     },
     howTo: HELP_ARTICLES,
+    routes: SITE_PATHS.map(describeRoute),
   };
 }
 

@@ -16,7 +16,7 @@ const STORAGE_KEY = 'houseofpies.ordering';
  * Bumped whenever the saved shape changes in a way older data cannot satisfy.
  * migrate() below decides what to do with anything older.
  */
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 /** Holds saved state when the browser will not. Session only, by design. */
 let memoryFallback = null;
@@ -52,7 +52,12 @@ export function isUsingTemporaryStorage() {
 /**
  * Brings saved data forward to the current schema version.
  *
- * Saved data from an older version is discarded rather than guessed at.
+ * Saved data from an older version is discarded rather than guessed at. Nothing in
+ * it is worth converting, because the sample history rebuilds itself on load.
+ *
+ * Version 2 spelled the canceled status the American way. Version 3 gave every sample
+ * order a real ready time, where it used to say Collected, and made sure no sample
+ * delivery is under the delivery minimum.
  *
  * @param {object} saved Parsed data straight out of storage.
  * @returns {object|null} Usable state, or null when it cannot be trusted.

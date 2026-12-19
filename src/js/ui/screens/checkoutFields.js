@@ -82,7 +82,7 @@ export function buildCheckoutFields({ location, isDelivery }) {
   });
   fields.expiry = formField({
     id: 'co-expiry',
-    label: 'Expiry',
+    label: 'Expiration',
     validate: validateExpiryFormat,
     placeholder: 'MM/YY',
   });

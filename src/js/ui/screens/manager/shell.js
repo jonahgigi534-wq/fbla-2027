@@ -8,6 +8,7 @@
 import { el, render } from '../../dom.js';
 import { getState, resetToDefaults, update } from '../../../app/store.js';
 import { navigate } from '../../../app/router.js';
+import { countOf } from '../../../domain/words.js';
 
 /** The demo PIN, shown on the gate so nobody is locked out of the demonstration. */
 const STAFF_PIN = '1967';
@@ -56,7 +57,7 @@ function renderGate(container, returnPath) {
     if (pinField.value.trim() !== STAFF_PIN) {
       failedAttempts += 1;
       const left = MAX_ATTEMPTS - failedAttempts;
-      error.textContent = `That is not the PIN. ${left} attempt${left === 1 ? '' : 's'} left. It is printed above.`;
+      error.textContent = `That is not the PIN. ${countOf(left, 'attempt')} left. It is printed above.`;
       return;
     }
     failedAttempts = 0;
@@ -72,24 +73,35 @@ function renderGate(container, returnPath) {
         text: 'The order queue, stock levels, and sales reports.',
       }),
     ]),
-    el('div', { class: 'gate' }, [
-      el('label', { class: 'field', for: 'manager-pin' }, [
-        el('span', { class: 'field__label', text: 'Enter the four digit PIN' }),
-        pinField,
-        el('span', { class: 'field__hint', text: `Staff PIN: ${STAFF_PIN}` }),
-        error,
-      ]),
-      el('button', { class: 'button button--block', type: 'button', onClick: submit }, 'Sign in'),
-      el(
-        'button',
-        {
-          class: 'button button--quiet button--block',
-          type: 'button',
-          onClick: () => navigate('/menu'),
+    // A form, so Enter in the PIN box signs in the way it does on any sign in page.
+    el(
+      'form',
+      {
+        class: 'gate',
+        onSubmit: (event) => {
+          event.preventDefault();
+          submit();
         },
-        'Back to the menu'
-      ),
-    ]),
+      },
+      [
+        el('label', { class: 'field', for: 'manager-pin' }, [
+          el('span', { class: 'field__label', text: 'Enter the four digit PIN' }),
+          pinField,
+          el('span', { class: 'field__hint', text: `Staff PIN: ${STAFF_PIN}` }),
+          error,
+        ]),
+        el('button', { class: 'button button--block', type: 'submit' }, 'Sign in'),
+        el(
+          'button',
+          {
+            class: 'button button--quiet button--block',
+            type: 'button',
+            onClick: () => navigate('/menu'),
+          },
+          'Back to the menu'
+        ),
+      ]
+    ),
   ]);
   pinField.focus();
 }
@@ -104,44 +116,46 @@ export function managerTabs(activePath) {
   return el('nav', { class: 'manager-tabs', 'aria-label': 'Staff area' }, [
     ...TABS.map((tab) =>
       el('a', {
-        class: 'chip',
+        class: 'manager-tabs__tab',
         href: `#${tab.path}`,
         text: tab.label,
         'aria-current': activePath === tab.path ? 'page' : null,
       })
     ),
-    el(
-      'button',
-      {
-        class: 'button button--quiet button--small',
-        type: 'button',
-        onClick: () => {
-          update(() => ({ isManagerUnlocked: false }));
-          navigate('/menu');
+    el('div', { class: 'manager-tabs__actions' }, [
+      el(
+        'button',
+        {
+          class: 'button button--quiet button--small',
+          type: 'button',
+          onClick: () => {
+            update(() => ({ isManagerUnlocked: false }));
+            navigate('/menu');
+          },
         },
-      },
-      'Sign out'
-    ),
-    // Between judging rounds the program has to look the way it did at the start of
-    // the previous one. Clicking through a cart to empty it by hand is not something
-    // to do on the clock.
-    el(
-      'button',
-      {
-        class: 'button button--quiet button--small',
-        type: 'button',
-        onClick: () => {
-          const confirmed = window.confirm(
-            'Reset everything? This clears the cart, every order placed on this device, and any stock changes, and restores the starting order history.'
-          );
-          if (confirmed) {
-            resetToDefaults();
-            navigate('/home');
-          }
+        'Sign out'
+      ),
+      // Between judging rounds the program has to look the way it did at the start of
+      // the previous one. Clicking through a cart to empty it by hand is not something
+      // to do on the clock.
+      el(
+        'button',
+        {
+          class: 'button button--quiet button--small',
+          type: 'button',
+          onClick: () => {
+            const confirmed = window.confirm(
+              'Reset everything? This clears the cart, every order placed on this device, and any stock changes, and restores the starting order history.'
+            );
+            if (confirmed) {
+              resetToDefaults();
+              navigate('/home');
+            }
+          },
         },
-      },
-      'Reset all data'
-    ),
+        'Reset all data'
+      ),
+    ]),
   ]);
 }
 

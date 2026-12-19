@@ -17,6 +17,16 @@ export const ORDER_TYPES = [
 ];
 
 /**
+ * Names an order type the way the screens write it.
+ *
+ * @param {string} id An order type id, such as 'dine-in'.
+ * @returns {string} Its label, such as 'Dine in', or the id when it is not one of ours.
+ */
+export function orderTypeLabel(id) {
+  return ORDER_TYPES.find((type) => type.id === id)?.label ?? id;
+}
+
+/**
  * The state a first time visitor starts from.
  *
  * Starts with ninety days of generated orders so the reports have something to show.

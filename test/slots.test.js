@@ -42,18 +42,18 @@ test('a catering order pushes the earliest slot two days out', () => {
     leadTimeHours: 48,
     orders: [],
   });
-  assert.match(slots[0].label, /\+2d/);
+  // September 8, 2026 is a Tuesday, so two days out is a Thursday.
+  assert.match(slots[0].label, /^Thu \d/);
 });
 
 test('ordering just before closing rolls to the next morning', () => {
   const slots = buildSlots({ location: kirby, now: new Date(2026, 8, 8, 23, 50), orders: [] });
-  assert.match(slots[0].label, /7:00 AM/);
-  assert.match(slots[0].label, /\+1d/);
+  assert.equal(slots[0].label, 'Wed 7:00 AM');
 });
 
 test('a restaurant that never closes offers the very next slot', () => {
   const slots = buildSlots({ location: fuqua, now: new Date(2026, 8, 8, 23, 50), orders: [] });
-  assert.equal(slots[0].label, '12:15 AM (+1d)');
+  assert.equal(slots[0].label, 'Wed 12:15 AM');
 });
 
 test('counts only live orders against a slot', () => {

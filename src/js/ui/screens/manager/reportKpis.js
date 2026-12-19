@@ -98,11 +98,6 @@ function kpiTile(kpi, { comparison, orders, options, isComparing, metric, onPick
     [
       el('span', { class: 'kpi__top' }, [
         el('span', { class: 'kpi__label', text: kpi.label ?? metricLabel(kpi.metric) }),
-        el('span', {
-          class: 'kpi__tag',
-          'aria-hidden': 'true',
-          text: isPicked ? 'Charted' : 'Chart it',
-        }),
       ]),
       el('span', { class: 'kpi__value', text: formatMetric(now, kpi.metric) }),
       isComparing ? deltaLine(now, before, kpi.metric, comparison.isPreviousComplete) : null,

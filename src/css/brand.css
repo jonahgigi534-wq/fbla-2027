@@ -128,7 +128,7 @@
   width: 34px;
   height: 34px;
   flex: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-round);
   background: var(--color-surface-sunk);
   font-weight: 700;
   font-size: var(--text-sm);
@@ -162,7 +162,7 @@
   height: 40px;
   flex: none;
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: var(--color-orange-dark);
   color: var(--color-text-inverse);
   font-size: var(--text-lg);

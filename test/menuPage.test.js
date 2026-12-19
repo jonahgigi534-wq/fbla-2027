@@ -77,3 +77,9 @@ test('diet tags read as words', () => {
     { text: 'Sugar free', tone: 'plain' },
   ]);
 });
+
+test('every menu item has its own id, so looking one up never finds the wrong item', () => {
+  const ids = ALL_ITEMS.map((item) => item.id);
+  const repeated = ids.filter((id, index) => ids.indexOf(id) !== index);
+  assert.deepEqual(repeated, []);
+});

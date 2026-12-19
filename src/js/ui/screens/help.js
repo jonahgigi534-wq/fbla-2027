@@ -1,32 +1,14 @@
 /**
  * The searchable help center.
- * */
+ */
 
 import { el, emptyState, render } from '../dom.js';
 import { openAssistant } from '../components/assistant.js';
 import { HELP_ARTICLES } from '../../data/helpArticles.js';
+import { matchHelpArticles } from '../../domain/search.js';
 
 /** What the article search is filtered to. */
 const view = { query: '' };
-
-/**
- * Finds the articles whose title, body, or keywords contain the search text.
- *
- * @param {string} rawQuery What the customer typed.
- * @returns {object[]} Matching articles, in their usual order.
- */
-function matchingArticles(rawQuery) {
-  const query = rawQuery.trim().toLowerCase();
-  if (query === '') {
-    return HELP_ARTICLES;
-  }
-  return HELP_ARTICLES.filter(
-    (article) =>
-      article.title.toLowerCase().includes(query) ||
-      article.body.toLowerCase().includes(query) ||
-      article.keywords.some((keyword) => keyword.includes(query))
-  );
-}
 
 /**
  * Builds the search box and the button that opens the assistant.
@@ -41,6 +23,7 @@ function helpControls(onSearch) {
     type: 'search',
     placeholder: 'Search for cancel, allergy, budget, catering',
     value: view.query,
+    'data-focus-key': 'help-search',
     onInput: (event) => {
       view.query = event.target.value;
       onSearch();
@@ -64,6 +47,21 @@ function helpControls(onSearch) {
 }
 
 /**
+ * Builds one article: its title, and its body opened beneath it.
+ *
+ * @param {object} article An article from data/helpArticles.js.
+ * @returns {HTMLElement} The article.
+ */
+function articleView(article) {
+  return el('details', { class: 'help-article' }, [
+    el('summary', { class: 'help-article__title', text: article.title }),
+    ...article.body
+      .split('\n')
+      .map((paragraph) => el('p', { class: 'help-article__body', text: paragraph })),
+  ]);
+}
+
+/**
  * Builds the articles, grouped under their headings, or a message when none match.
  *
  * @param {object[]} matches Articles to show.
@@ -72,9 +70,8 @@ function helpControls(onSearch) {
 function articleList(matches) {
   if (matches.length === 0) {
     return emptyState({
-      icon: '\u{1F50D}',
       title: 'No guide matches that',
-      body: 'Try a shorter word, or ask the Pie Assistant, which understands questions rather than keywords.',
+      body: 'Try one word, like cancel or catering, or ask the Pie Assistant in your own words.',
       action: { label: 'Open the Pie Assistant', onClick: openAssistant },
     });
   }
@@ -88,14 +85,7 @@ function articleList(matches) {
         el(
           'div',
           { class: 'help-list' },
-          matches
-            .filter((article) => article.group === group)
-            .map((article) =>
-              el('details', { class: 'help-article' }, [
-                el('summary', { class: 'help-article__title', text: article.title }),
-                el('p', { class: 'help-article__body', text: article.body }),
-              ])
-            )
+          matches.filter((article) => article.group === group).map(articleView)
         ),
       ])
     )
@@ -105,35 +95,34 @@ function articleList(matches) {
 /**
  * Renders the searchable guides.
  *
+ * Typing redraws only the list under the search box. Redrawing the box as well would
+ * move the cursor to the end of whatever was typed.
+ *
  * @param {HTMLElement} container The main element to render into.
  * @returns {void}
  */
 export function renderHelp(container) {
+  const results = el('div', {});
+
   /**
-   * Redraws the article list for the current search text.
+   * Redraws the articles that match the current search.
    *
    * @returns {void}
    */
-  function draw() {
-    render(container, [
-      el('div', { class: 'page-head' }, [
-        el('h1', { text: 'Help center' }),
-        el('p', {
-          class: 'page-head__lede',
-          text: 'Short guides to ordering, the Pie Assistant, and the staff area.',
-        }),
-      ]),
-      helpControls(draw),
-      articleList(matchingArticles(view.query)),
-    ]);
-
-    // Redrawing replaces the search box, so the cursor is put back where it was.
-    const search = container.querySelector('#help-search');
-    if (search && view.query !== '' && document.activeElement !== search) {
-      search.focus();
-      search.setSelectionRange(view.query.length, view.query.length);
-    }
+  function showMatches() {
+    render(results, [articleList(matchHelpArticles(HELP_ARTICLES, view.query))]);
   }
 
-  draw();
+  render(container, [
+    el('div', { class: 'page-head' }, [
+      el('h1', { text: 'Help center' }),
+      el('p', {
+        class: 'page-head__lede',
+        text: 'Short guides to ordering, the Pie Assistant, and the staff area.',
+      }),
+    ]),
+    helpControls(showMatches),
+    results,
+  ]);
+  showMatches();
 }

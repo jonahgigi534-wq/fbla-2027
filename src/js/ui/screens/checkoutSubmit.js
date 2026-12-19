@@ -11,10 +11,10 @@ import { showToast } from '../components/toast.js';
 import { placeOrder } from '../../app/orderActions.js';
 import { navigate } from '../../app/router.js';
 import {
-  isCardStillValid,
-  isSlotUsable,
-  isZipInDeliveryArea,
-  meetsDeliveryMinimum,
+  checkCardExpiration,
+  checkDeliveryMinimum,
+  checkDeliveryZip,
+  checkSlot,
 } from '../../domain/orderRules.js';
 
 /** Everything but the last four digits of a card is thrown away before saving. */
@@ -37,7 +37,7 @@ function firstInvalidField(fields) {
 
 /**
  * Puts the cursor in a field with a problem, so a keyboard or screen reader user lands
- * on the message rather than having to hunt for it.
+ * on the message instead of having to hunt for it.
  *
  * @param {object|null|undefined} field A field from buildCheckoutFields.
  * @returns {void}
@@ -74,24 +74,24 @@ function checkOrderRules({
   orders,
 }) {
   if (isDelivery) {
-    const inArea = isZipInDeliveryArea(fields.zip.value(), location);
+    const inArea = checkDeliveryZip(fields.zip.value(), location);
     if (!inArea.valid) {
       return { ...inArea, field: fields.zip, isSlot: false };
     }
     // A cart under the delivery minimum is not any one field's fault, so this one
     // only reaches the toast.
-    const minimum = meetsDeliveryMinimum(totals.goods, orderTypeId);
+    const minimum = checkDeliveryMinimum(totals.goods, orderTypeId);
     if (!minimum.valid) {
       return { ...minimum, field: null, isSlot: false };
     }
   }
 
-  const cardDate = isCardStillValid(fields.expiry.value(), now);
+  const cardDate = checkCardExpiration(fields.expiry.value(), now);
   if (!cardDate.valid) {
     return { ...cardDate, field: fields.expiry, isSlot: false };
   }
 
-  const slotVerdict = isSlotUsable({ slot, location, now, leadTimeHours, orders });
+  const slotVerdict = checkSlot({ slot, location, now, leadTimeHours, orders });
   if (!slotVerdict.valid) {
     return { ...slotVerdict, field: null, isSlot: true };
   }

@@ -170,3 +170,21 @@ export function queryMenu(items, request = {}) {
   }
   return sortItems(matched, request.sortId ?? 'relevance', scores);
 }
+
+/**
+ * Finds the help articles that contain every word of a search, in any order.
+ *
+ * Matching word by word means "cancel order" finds the guide on canceling, which
+ * never has those two words side by side.
+ *
+ * @param {object[]} articles Articles from data/helpArticles.js.
+ * @param {string} rawQuery What the customer typed.
+ * @returns {object[]} Matching articles, in their usual order.
+ */
+export function matchHelpArticles(articles, rawQuery) {
+  const words = rawQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  return articles.filter((article) => {
+    const text = [article.title, article.body, ...article.keywords].join(' ').toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}

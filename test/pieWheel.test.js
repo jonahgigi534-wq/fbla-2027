@@ -59,7 +59,10 @@ test('a random pick never lands on the slice already showing', () => {
 });
 
 test('a wheel with one slice always picks it', () => {
-  assert.equal(pickSlice(1, 0, () => 0.7), 0);
+  assert.equal(
+    pickSlice(1, 0, () => 0.7),
+    0
+  );
 });
 
 test('snapping goes to the nearest slice', () => {

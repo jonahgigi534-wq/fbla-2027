@@ -39,7 +39,7 @@ export function trapFocus(container) {
     }
     const focusable = focusableWithin(container);
     if (focusable.length === 0) {
-      // Nothing to move to, so Tab does nothing rather than leaving.
+      // Nothing to move to, so Tab stays put instead of leaving.
       event.preventDefault();
       return;
     }

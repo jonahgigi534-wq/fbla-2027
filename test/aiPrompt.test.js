@@ -21,6 +21,7 @@ import { ALL_ITEMS, SECTIONS, findItem } from '../src/js/data/menu.js';
 import { DAY_NAMES, LOCATIONS } from '../src/js/data/locations.js';
 import { PROMOS } from '../src/js/data/promos.js';
 import { HELP_ARTICLES } from '../src/js/data/helpArticles.js';
+import { SITE_PATHS, describeRoute } from '../src/js/data/sitePaths.js';
 import { formatUSD } from '../src/js/domain/money.js';
 
 /**
@@ -49,9 +50,11 @@ function facts(overrides = {}) {
       deliveryFeeCents: 499,
       freeDeliveryCents: 3500,
       deliveryMinimumCents: 1500,
+      cateringNoticeHours: 48,
       promos: PROMOS,
     },
     howTo: HELP_ARTICLES,
+    routes: SITE_PATHS.map(describeRoute),
     ...overrides,
   };
 }
@@ -120,6 +123,19 @@ test('the help guides travel with every question, so directions match the progra
   for (const article of HELP_ARTICLES) {
     assert.ok(prompt.includes(article.body), `"${article.title}" is missing`);
   }
+});
+
+test('every route travels with every question, so how-to answers name real buttons', () => {
+  const prompt = buildSystemPrompt(facts());
+  for (const path of SITE_PATHS) {
+    assert.ok(prompt.includes(describeRoute(path)), `"${path.task}" is missing`);
+  }
+});
+
+test('a how-to question is told to answer with the route, step by step', () => {
+  const prompt = buildSystemPrompt(facts());
+  assert.match(prompt, /joined with >/);
+  assert.match(prompt, /Start with the route/);
 });
 
 test('the restaurant the customer picked is marked as theirs', () => {

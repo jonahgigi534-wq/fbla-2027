@@ -10,6 +10,7 @@
 
 import { el, emptyState, render } from '../dom.js';
 import { SECTIONS } from '../../data/menu.js';
+import { countOf } from '../../domain/words.js';
 import { itemCard } from './itemCard.js';
 import { searchIcon } from './menuBar.js';
 
@@ -83,17 +84,15 @@ function searchResults(query, results, onOpenItem) {
   if (results.length === 0) {
     return [
       emptyState({
-        icon: '\u{1F50E}',
         title: `Nothing on the menu matches "${query.trim()}"`,
         body: 'Try a shorter word, like pie or eggs. Clearing the box brings back every category.',
       }),
     ];
   }
-  const noun = results.length === 1 ? 'item' : 'items';
   return [
     el('p', {
       class: 'menu-search__count',
-      text: `${results.length} ${noun} matching "${query.trim()}"`,
+      text: `${countOf(results.length, 'item')} matching "${query.trim()}"`,
     }),
     el(
       'div',

@@ -22,11 +22,7 @@ import {
   compareWithPreviousPeriod,
   previousPeriod,
 } from '../src/js/domain/reports.js';
-import {
-  dailySeries,
-  hourLabel,
-  trendSeries,
-} from '../src/js/domain/reportSeries.js';
+import { dailySeries, hourLabel, trendSeries } from '../src/js/domain/reportSeries.js';
 
 /**
  * Builds an order placed at a local date and time.

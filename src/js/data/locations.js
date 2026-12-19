@@ -9,8 +9,7 @@
  * slot builder in domain/slots.js, and the delivery ZIP check in domain/orderRules.js.
  */
 
-/** Minutes in a day. A closing time equal to this means midnight. */
-export const MINUTES_PER_DAY = 1440;
+import { MINUTES_PER_DAY } from '../domain/hours.js';
 
 /** 7:00 AM, the opening time every location shares. */
 const OPENS_AT_7AM = 420;

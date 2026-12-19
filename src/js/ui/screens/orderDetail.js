@@ -1,5 +1,5 @@
 /**
- * One order: its receipt, where it has got to, and what can still be done to it.
+ * One order: its receipt, how far along it is, and what can still be done to it.
  *
  * The same screen is the confirmation and the receipt from order history, so the two
  * can never disagree.
@@ -7,7 +7,7 @@
 
 import { el, banner, emptyState, render } from '../dom.js';
 import { showResult } from '../components/toast.js';
-import { getState } from '../../app/store.js';
+import { getState, orderTypeLabel } from '../../app/store.js';
 import { cancelOrder, changeOrderLine, reorder } from '../../app/orderActions.js';
 import { navigate } from '../../app/router.js';
 import { findLocation } from '../../data/locations.js';
@@ -16,9 +16,10 @@ import {
   CANCELED,
   canCancel,
   canModify,
-  describeStatus,
+  describeOrderStatus,
 } from '../../domain/orders.js';
 import { formatUSD } from '../../domain/money.js';
+import { totalRows } from '../components/totals.js';
 
 /**
  * Builds the progress tracker along the top of an order.
@@ -28,7 +29,7 @@ import { formatUSD } from '../../domain/money.js';
  */
 function statusTracker(order) {
   if (order.status === CANCELED) {
-    return banner('danger', 'Canceled', describeStatus(order));
+    return banner('danger', 'Canceled', describeOrderStatus(order));
   }
 
   const reachedIndex = ORDER_STATUSES.indexOf(order.status);
@@ -55,21 +56,6 @@ function statusTracker(order) {
       );
     })
   );
-}
-
-/**
- * Builds one row of the printed receipt.
- *
- * @param {string} label What the amount is for.
- * @param {number} cents The amount.
- * @param {boolean} [isTotal] True for the grand total.
- * @returns {HTMLElement} The row.
- */
-function receiptRow(label, cents, isTotal = false) {
-  return el('div', { class: `total-row${isTotal ? ' total-row--grand' : ''}` }, [
-    el('span', { text: label }),
-    el('span', { class: 'price', text: formatUSD(cents) }),
-  ]);
 }
 
 /**
@@ -100,19 +86,21 @@ function receiptHead(location) {
   ]);
 }
 
+/** How the moment an order was placed is written: 'Oct 3, 2026, 6:23 PM'. */
+const PLACED_FORMAT = { dateStyle: 'medium', timeStyle: 'short' };
+
 /**
  * Builds the details under the heading: when, who, where, and how it was paid.
  *
  * @param {object} order The order being shown.
  * @param {Date} placed When it was placed.
- * @param {boolean} isPickup Whether it is being collected rather than delivered.
  * @returns {HTMLElement} The details block.
  */
-function receiptMeta(order, placed, isPickup) {
+function receiptMeta(order, placed) {
   const { customer } = order;
   return el('div', { class: 'receipt__meta' }, [
-    receiptDetail('Placed', placed.toLocaleString()),
-    receiptDetail(isPickup ? 'Collection' : 'Delivery', order.slotLabel),
+    receiptDetail('Placed', placed.toLocaleString('en-US', PLACED_FORMAT)),
+    receiptDetail(orderTypeLabel(order.orderTypeId), order.slotLabel),
     receiptDetail('Name', customer.name),
     // The sample history has no phone numbers, and a label over nothing looks broken.
     customer.phone ? receiptDetail('Phone', customer.phone) : null,
@@ -137,6 +125,7 @@ function stepperButton(order, line, step) {
       class: 'stepper__button',
       type: 'button',
       'aria-label': `${isMore ? 'One more' : 'One fewer'} ${line.name}`,
+      'data-focus-key': `${isMore ? 'more' : 'less'}-${line.lineId}`,
       onClick: () =>
         showResult(changeOrderLine(order.orderNumber, line.lineId, line.quantity + step)),
     },
@@ -183,17 +172,7 @@ function receiptLine(order, line) {
  * @returns {HTMLElement} The totals block.
  */
 function receiptTotals(order) {
-  const { totals } = order;
-  return el('div', { class: 'totals' }, [
-    receiptRow('Subtotal', totals.subtotal),
-    totals.discount > 0 ? receiptRow(`Discount (${order.promoCode})`, -totals.discount) : null,
-    totals.deliveryFee > 0 ? receiptRow('Delivery', totals.deliveryFee) : null,
-    receiptRow('Sales tax, 8.25%', totals.tax),
-    // Hidden when zero, but never dropped: a printed receipt whose lines do not
-    // add up to the total it charges is the one thing a customer will query.
-    totals.tip > 0 ? receiptRow('Tip', totals.tip) : null,
-    receiptRow('Total', totals.total, true),
-  ]);
+  return el('div', { class: 'totals' }, totalRows(order.totals, order));
 }
 
 /**
@@ -202,14 +181,13 @@ function receiptTotals(order) {
  * @param {object} order The order being shown.
  * @param {object} location The restaurant it was placed with.
  * @param {Date} placed When it was placed.
- * @param {boolean} isPickup Whether it is being collected rather than delivered.
  * @returns {HTMLElement} The receipt section.
  */
-function receiptCard(order, location, placed, isPickup) {
+function receiptCard(order, location, placed) {
   return el('section', { class: 'card receipt' }, [
     el('div', { class: 'card__body stack' }, [
       receiptHead(location),
-      receiptMeta(order, placed, isPickup),
+      receiptMeta(order, placed),
       el(
         'div',
         { class: 'receipt__lines' },
@@ -218,6 +196,18 @@ function receiptCard(order, location, placed, isPickup) {
       receiptTotals(order),
     ]),
   ]);
+}
+
+/**
+ * Cancels an order once the customer confirms it, since a cancel cannot be undone.
+ *
+ * @param {number} orderNumber The order to cancel.
+ * @returns {void}
+ */
+function confirmCancel(orderNumber) {
+  if (window.confirm(`Cancel order ${orderNumber}? This cannot be undone.`)) {
+    showResult(cancelOrder(orderNumber));
+  }
 }
 
 /**
@@ -239,7 +229,7 @@ function manageCard(order) {
               {
                 class: 'button button--secondary button--block',
                 type: 'button',
-                onClick: () => showResult(cancelOrder(order.orderNumber)),
+                onClick: () => confirmCancel(order.orderNumber),
               },
               'Cancel this order'
             )
@@ -301,7 +291,6 @@ export function renderOrderDetail(container, params) {
     render(
       container,
       emptyState({
-        icon: '\u{1F9FE}',
         title: 'We could not find that order',
         body: 'Order numbers are kept on this device only, so an order placed elsewhere will not appear here.',
         action: { label: 'See your orders', onClick: () => navigate('/cart') },
@@ -312,20 +301,15 @@ export function renderOrderDetail(container, params) {
 
   const location = findLocation(order.locationId);
   const placed = new Date(order.placedAt);
-  const isPickup = order.orderTypeId !== 'delivery';
 
   render(container, [
     el('div', { class: 'page-head' }, [
       el('h1', { text: `Order ${order.orderNumber}` }),
-      el('p', { class: 'page-head__lede', text: describeStatus(order) }),
+      el('p', { class: 'page-head__lede', text: describeOrderStatus(order) }),
     ]),
 
     statusTracker(order),
 
-    el('div', { class: 'order-layout' }, [
-      receiptCard(order, location, placed, isPickup),
-
-      manageCard(order),
-    ]),
+    el('div', { class: 'order-layout' }, [receiptCard(order, location, placed), manageCard(order)]),
   ]);
 }

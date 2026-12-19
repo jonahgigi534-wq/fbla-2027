@@ -1,45 +1,44 @@
 /**
- * Draws the Texas map: the land, the Gulf, the highways, and the names written on it.
+ * Draws the map: the hand drawn state of Texas for the view from far out, and the
+ * detailed map of Houston from OpenStreetMap for the view up close.
  *
- * Shapes are SVG in map units, so zooming is only a change of viewBox and the lines
- * keep their width. Names are ordinary text laid over the top, because text drawn
- * inside the SVG would grow and shrink with the zoom. ui/components/texasMap.js
- * places them each frame.
+ * Shapes are SVG in map units, so zooming is only a change of viewBox, and setLineScale
+ * keeps lines the same width in pixels at every zoom. Each layer of detail shows once
+ * the map is close enough for it, going by the data-show attribute
+ * ui/components/texasMap.js keeps up to date, and findRestaurant.css decides what each
+ * layer looks like.
  */
 
-import { el } from '../dom.js';
+import { svgEl } from '../dom.js';
 import { project } from '../../domain/geo.js';
-import { PLACES } from '../../data/places.js';
 import {
   GALVESTON_BAY,
   GULF,
   HIGHWAYS,
-  HOUSTON_LOOPS,
   NEIGHBOR_BORDERS,
-  REGION_LABELS,
   TEXAS_OUTLINE,
 } from '../../data/texasMap.js';
-
-/** The SVG namespace, which createElement does not use. */
-const SVG_NS = 'http://www.w3.org/2000/svg';
+import {
+  HOUSTON_ORIGIN,
+  HOUSTON_PARKS,
+  HOUSTON_ROADS,
+  HOUSTON_RUNWAYS,
+  HOUSTON_STREAMS,
+  HOUSTON_WATER,
+} from '../../data/houstonMap.js';
+import { HOUSTON_BOX } from './texasMapLayers.js';
 
 /** Far enough past Texas on every side that no view ever reaches the edge. */
 const BACKDROP = { x: -4000, y: -4000, size: 8000 };
 
-/**
- * Builds an SVG element.
- *
- * @param {string} tag SVG tag name.
- * @param {object} attributes Attributes to set.
- * @returns {SVGElement} The element.
- */
-function svg(tag, attributes) {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [key, value] of Object.entries(attributes)) {
-    node.setAttribute(key, String(value));
-  }
-  return node;
-}
+/** The Houston path data counts in hundredths of a map unit. */
+const HOUSTON_PATH_SCALE = 0.01;
+
+/** How wide the soft border of the detailed map is, in map units: about 15 kilometers. */
+const FADE_WIDTH = 14;
+
+/** The id of the mask that fades the detailed map's border. findRestaurant.css uses it. */
+const FADE_ID = 'texas-map-houston-fade';
 
 /**
  * Turns longitude and latitude pairs into SVG path data in map units.
@@ -57,18 +56,120 @@ function pathData(points, isClosed) {
 }
 
 /**
- * A road, drawn twice: a pale casing underneath and the road itself on top.
+ * A highway on the state map, drawn twice: a pale casing underneath and the road on top.
  *
- * @param {number[][]} points The road's course.
- * @param {string} modifier Extra class, so the city ring roads can hide when far out.
+ * @param {number[][]} points The highway's course.
  * @returns {SVGElement[]} The casing and the road.
  */
-function road(points, modifier) {
+function stateHighway(points) {
   const d = pathData(points, false);
   return [
-    svg('path', { d, class: `texas-map__road-casing ${modifier}` }),
-    svg('path', { d, class: `texas-map__road ${modifier}` }),
+    svgEl('path', { d, class: 'texas-map__road-casing texas-map__road--state-map' }),
+    svgEl('path', { d, class: 'texas-map__road texas-map__road--state-map' }),
   ];
+}
+
+/**
+ * A gradient that is clear across the middle and fades out over the last stretch at
+ * either end, for one direction of the fade.
+ *
+ * @param {string} id The gradient's id.
+ * @param {boolean} isAcross True to run left to right, false to run top to bottom.
+ * @param {number} length How long the box is that way, in map units.
+ * @returns {SVGElement} The gradient.
+ */
+function fadeGradient(id, isAcross, length) {
+  const edge = FADE_WIDTH / length;
+  const stops = [
+    [0, 'black'],
+    [edge, 'white'],
+    [1 - edge, 'white'],
+    [1, 'black'],
+  ];
+  return svgEl(
+    'linearGradient',
+    { id, x1: 0, y1: 0, x2: isAcross ? 1 : 0, y2: isAcross ? 0 : 1 },
+    stops.map(([offset, color]) => svgEl('stop', { offset, 'stop-color': color }))
+  );
+}
+
+/**
+ * The mask that fades the detailed map's border into the state map underneath, used
+ * when the screen reaches past it. It is the product of two fades, one across and one
+ * down, so every side and corner fades the same way.
+ *
+ * @param {{x: number, y: number, width: number, height: number}} box The area covered.
+ * @returns {SVGElement} The definitions to put in the drawing.
+ */
+function drawFade(box) {
+  const area = { ...box, maskUnits: 'userSpaceOnUse' };
+  return svgEl('defs', {}, [
+    fadeGradient(`${FADE_ID}-across`, true, box.width),
+    fadeGradient(`${FADE_ID}-down`, false, box.height),
+    svgEl('mask', { ...area, id: `${FADE_ID}-down-mask` }, [
+      svgEl('rect', { ...box, fill: `url(#${FADE_ID}-down)` }),
+    ]),
+    svgEl('mask', { ...area, id: FADE_ID }, [
+      svgEl('rect', {
+        ...box,
+        fill: `url(#${FADE_ID}-across)`,
+        mask: `url(#${FADE_ID}-down-mask)`,
+      }),
+    ]),
+  ]);
+}
+
+/**
+ * The detailed map of Houston. A plain patch of land goes down first, so the hand drawn
+ * coast and highways underneath do not show through it.
+ *
+ * @returns {SVGElement[]} The mask for its border, and the group itself, hidden until
+ *   the map is close enough.
+ */
+function drawHouston() {
+  const box = {
+    x: HOUSTON_BOX.left,
+    y: HOUSTON_BOX.top,
+    width: HOUSTON_BOX.right - HOUSTON_BOX.left,
+    height: HOUSTON_BOX.bottom - HOUSTON_BOX.top,
+  };
+  const shape = (d, className) => svgEl('path', { d, class: className });
+  const roads = Object.entries(HOUSTON_ROADS);
+  const { x, y } = HOUSTON_ORIGIN;
+  const group = svgEl('g', { class: 'texas-map__houston' }, [
+    svgEl('rect', { ...box, class: 'texas-map__houston-land' }),
+    svgEl('g', { transform: `translate(${x} ${y}) scale(${HOUSTON_PATH_SCALE})` }, [
+      shape(HOUSTON_PARKS, 'texas-map__park'),
+      shape(HOUSTON_WATER, 'texas-map__water'),
+      ...HOUSTON_STREAMS.map((tile) => shape(tile, 'texas-map__stream')),
+      shape(HOUSTON_RUNWAYS, 'texas-map__runway'),
+      // Every casing before any road, so where two roads meet neither is cut by the
+      // other's edge. Each kind comes in tiles, so the browser skips those out of view.
+      ...roads.flatMap(([kind, tiles]) =>
+        tiles.map((tile) => shape(tile, `texas-map__road-casing texas-map__road--${kind}`))
+      ),
+      ...roads.flatMap(([kind, tiles]) =>
+        tiles.map((tile) => shape(tile, `texas-map__road texas-map__road--${kind}`))
+      ),
+    ]),
+  ]);
+  return [drawFade(box), group];
+}
+
+/**
+ * Keeps lines the same width in pixels at every zoom. findRestaurant.css gives each
+ * width in pixels, times the size of one pixel in the drawing's units: --px on the
+ * state map, and --px-fine in the detailed map, whose data counts in hundredths.
+ * Scaling the widths this way, rather than asking the browser to keep strokes from
+ * scaling, lets it draw the map several times faster.
+ *
+ * @param {SVGSVGElement} drawing The drawing from drawShapes.
+ * @param {number} scale Pixels per map unit.
+ * @returns {void}
+ */
+export function setLineScale(drawing, scale) {
+  drawing.style.setProperty('--px', String(1 / scale));
+  drawing.style.setProperty('--px-fine', String(1 / HOUSTON_PATH_SCALE / scale));
 }
 
 /**
@@ -77,58 +178,27 @@ function road(points, modifier) {
  * @returns {SVGSVGElement} The drawing. Its viewBox is set by the caller.
  */
 export function drawShapes() {
-  const drawing = svg('svg', {
+  const drawing = svgEl('svg', {
     class: 'texas-map__shapes',
     'aria-hidden': 'true',
     focusable: 'false',
   });
   drawing.append(
-    svg('rect', {
+    svgEl('rect', {
       x: BACKDROP.x,
       y: BACKDROP.y,
       width: BACKDROP.size,
       height: BACKDROP.size,
       class: 'texas-map__land',
     }),
-    svg('path', { d: pathData(GULF, true), class: 'texas-map__water' }),
-    svg('path', { d: pathData(TEXAS_OUTLINE, true), class: 'texas-map__texas' }),
-    svg('path', { d: pathData(GALVESTON_BAY, true), class: 'texas-map__water' }),
+    svgEl('path', { d: pathData(GULF, true), class: 'texas-map__water' }),
+    svgEl('path', { d: pathData(TEXAS_OUTLINE, true), class: 'texas-map__texas' }),
+    svgEl('path', { d: pathData(GALVESTON_BAY, true), class: 'texas-map__water' }),
     ...NEIGHBOR_BORDERS.map((line) =>
-      svg('path', { d: pathData(line, false), class: 'texas-map__border' })
+      svgEl('path', { d: pathData(line, false), class: 'texas-map__border' })
     ),
-    ...HIGHWAYS.flatMap((line) => road(line, 'texas-map__road--highway')),
-    ...HOUSTON_LOOPS.flatMap((line) => road(line, 'texas-map__road--local'))
+    ...HIGHWAYS.flatMap(stateHighway),
+    ...drawHouston()
   );
   return drawing;
-}
-
-/**
- * Builds the names written on the map, each with the map point it belongs to.
- *
- * @returns {{layer: HTMLElement, labels: Array<{node: HTMLElement, point: {x: number, y: number}}>}}
- *   The layer to put over the drawing, and every name in it.
- */
-export function drawLabels() {
-  const named = [
-    ...REGION_LABELS,
-    ...PLACES.filter((place) => place.tier !== null).map((place) => ({
-      ...place,
-      kind: place.tier,
-    })),
-  ];
-  const labels = named.map((place) => ({
-    node: el('span', {
-      class: `texas-map__label texas-map__label--${place.kind}`,
-      text: place.name,
-    }),
-    point: project(place.lon, place.lat),
-  }));
-  return {
-    layer: el(
-      'div',
-      { class: 'texas-map__labels', 'aria-hidden': 'true' },
-      labels.map((label) => label.node)
-    ),
-    labels,
-  };
 }

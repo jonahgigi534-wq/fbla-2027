@@ -2,8 +2,8 @@
  * Places in Texas the restaurant search understands, so it works with no internet.
  *
  * Cities also label the map. A label tier says how close the map has to be before the
- * name shows: major cities always, smaller ones once zoomed in a little, and the
- * Houston suburbs only once the map is down at street level around the restaurants.
+ * name shows: major cities always, smaller cities once zoomed in a little, the bigger
+ * Houston suburbs once the map is around Houston, and the smaller suburbs closer still.
  * A place with no tier can be searched for but is not written on the map.
  *
  * Positions are town centers to two decimal places, about half a mile.
@@ -70,38 +70,37 @@ export const PLACES = [
   { name: 'Big Spring', lon: -101.48, lat: 32.25, tier: null },
   { name: 'Pecos', lon: -103.49, lat: 31.42, tier: null },
 
-  // Around Houston, labeled only once the map is close to the restaurants. The towns
-  // that share a name with a restaurant are left unlabeled, because the pin names them.
-  { name: 'Katy', lon: -95.82, lat: 29.79, tier: null },
-  { name: 'Cypress', lon: -95.7, lat: 29.97, tier: null },
-  { name: 'The Woodlands', lon: -95.49, lat: 30.17, tier: null },
+  // Around Houston, labeled once the map is close to the restaurants
+  { name: 'Katy', lon: -95.82, lat: 29.79, tier: 'local' },
+  { name: 'Cypress', lon: -95.7, lat: 29.97, tier: 'local' },
+  { name: 'The Woodlands', lon: -95.49, lat: 30.17, tier: 'local' },
   { name: 'Spring', lon: -95.42, lat: 30.08, tier: 'local' },
   { name: 'Tomball', lon: -95.62, lat: 30.1, tier: 'local' },
   { name: 'Humble', lon: -95.26, lat: 29.99, tier: 'local' },
-  { name: 'Kingwood', lon: -95.2, lat: 30.05, tier: null },
+  { name: 'Kingwood', lon: -95.2, lat: 30.05, tier: 'local' },
   { name: 'Sugar Land', lon: -95.63, lat: 29.62, tier: 'local' },
   { name: 'Pearland', lon: -95.29, lat: 29.56, tier: 'local' },
   { name: 'Pasadena', lon: -95.21, lat: 29.69, tier: 'local' },
   { name: 'Baytown', lon: -94.98, lat: 29.74, tier: 'local' },
   { name: 'League City', lon: -95.09, lat: 29.51, tier: 'local' },
-  { name: 'Friendswood', lon: -95.2, lat: 29.53, tier: null },
-  { name: 'Missouri City', lon: -95.54, lat: 29.62, tier: null },
-  { name: 'Bellaire', lon: -95.46, lat: 29.71, tier: null },
+  { name: 'Friendswood', lon: -95.2, lat: 29.53, tier: 'suburb' },
+  { name: 'Missouri City', lon: -95.54, lat: 29.62, tier: 'suburb' },
+  { name: 'Bellaire', lon: -95.46, lat: 29.71, tier: 'suburb' },
   { name: 'Conroe', lon: -95.46, lat: 30.31, tier: 'local' },
-  { name: 'Richmond', lon: -95.76, lat: 29.58, tier: null },
-  { name: 'Rosenberg', lon: -95.81, lat: 29.56, tier: null },
-  { name: 'Webster', lon: -95.12, lat: 29.54, tier: null },
-  { name: 'Clear Lake', lon: -95.1, lat: 29.56, tier: null },
-  { name: 'Jersey Village', lon: -95.56, lat: 29.89, tier: null },
-  { name: 'Stafford', lon: -95.56, lat: 29.62, tier: null },
-  { name: 'Seabrook', lon: -95.03, lat: 29.56, tier: null },
-  { name: 'Texas City', lon: -94.9, lat: 29.38, tier: null },
-  { name: 'La Porte', lon: -95.02, lat: 29.67, tier: null },
+  { name: 'Richmond', lon: -95.76, lat: 29.58, tier: 'suburb' },
+  { name: 'Rosenberg', lon: -95.81, lat: 29.56, tier: 'suburb' },
+  { name: 'Webster', lon: -95.12, lat: 29.54, tier: 'suburb' },
+  { name: 'Clear Lake', lon: -95.1, lat: 29.56, tier: 'suburb' },
+  { name: 'Jersey Village', lon: -95.56, lat: 29.89, tier: 'suburb' },
+  { name: 'Stafford', lon: -95.56, lat: 29.62, tier: 'suburb' },
+  { name: 'Seabrook', lon: -95.03, lat: 29.56, tier: 'suburb' },
+  { name: 'Texas City', lon: -94.9, lat: 29.38, tier: 'suburb' },
+  { name: 'La Porte', lon: -95.02, lat: 29.67, tier: 'suburb' },
 ];
 
 /**
  * The middle of each ZIP code the restaurants serve, so a customer who types their own
- * ZIP gets distances from their part of town rather than from downtown.
+ * ZIP gets distances from their part of town, not from downtown.
  *
  * @type {Object<string, number[]>} ZIP code to longitude and latitude.
  */

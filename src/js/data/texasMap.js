@@ -1,10 +1,11 @@
 /**
- * The shapes the Texas map on the Find a restaurant screen is drawn from, as longitude
- * and latitude pairs.
+ * The shapes the map on the Find a restaurant screen is drawn from when it is zoomed
+ * out to the whole state, as longitude and latitude pairs.
  *
  * Drawn by hand from public outlines and simplified, so it carries no license and needs
- * no map service. It is accurate to a few miles, which is plenty for telling Katy from
- * Kirby, and nothing here is used to work out a distance.
+ * no map service. It is accurate to a few miles, which is plenty from that far out, and
+ * nothing here is used to work out a distance. Closer in, the detailed map of Houston
+ * in data/houstonMap.js is drawn over it.
  */
 
 /** The Gulf coast from Sabine Pass down to the mouth of the Rio Grande. */
@@ -172,22 +173,6 @@ export const NEIGHBOR_BORDERS = [
   ],
 ];
 
-/**
- * A ring road, drawn as an ellipse because at this scale that is what it looks like.
- *
- * @param {number[]} centre Longitude and latitude of the middle.
- * @param {number} radiusEast Degrees of longitude out to the east and west sides.
- * @param {number} radiusNorth Degrees of latitude out to the north and south sides.
- * @returns {number[][]} The ring, closed.
- */
-function ring([lon, lat], radiusEast, radiusNorth) {
-  const steps = 36;
-  return Array.from({ length: steps + 1 }, (_, step) => {
-    const angle = (step / steps) * 2 * Math.PI;
-    return [lon + radiusEast * Math.cos(angle), lat + radiusNorth * Math.sin(angle)];
-  });
-}
-
 /** The interstates and the big highways, each a line through the cities it joins. */
 export const HIGHWAYS = [
   // I-10, El Paso to San Antonio to Houston to Beaumont
@@ -300,12 +285,6 @@ export const HIGHWAYS = [
     [-98.0, 33.4],
     [-97.33, 32.75],
   ],
-];
-
-/** The two Houston ring roads, Loop 610 and Beltway 8, shown once the map is close. */
-export const HOUSTON_LOOPS = [
-  ring([-95.405, 29.765], 0.085, 0.07),
-  ring([-95.43, 29.76], 0.22, 0.18),
 ];
 
 /** Names written across the map: the neighbors, the Gulf, and Texas itself. */

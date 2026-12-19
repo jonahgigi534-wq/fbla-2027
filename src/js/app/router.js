@@ -60,7 +60,13 @@ export function matchPath(path, routeTable = routes) {
     const params = {};
     const isMatch = route.segments.every((segment, index) => {
       if (segment.startsWith(':')) {
-        params[segment.slice(1)] = decodeURIComponent(parts[index]);
+        // A stray % in a typed address cannot be decoded, and an address that
+        // cannot be read is simply one that matches nothing, so it reaches Not Found.
+        try {
+          params[segment.slice(1)] = decodeURIComponent(parts[index]);
+        } catch {
+          return false;
+        }
         return true;
       }
       return segment === parts[index];
@@ -190,7 +196,7 @@ export function start(handler) {
    * click on Menu would close the overlay and then be swallowed as though it had been
    * Back: the panel went away and the screen never moved.
    *
-   * Catching the click first, while it is still recognisably a click, is what keeps
+   * Catching the click first, while it is still recognizably a click, is what keeps
    * the two apart. The navigation is not interfered with, only the dialog is let go
    * of, so by the time the address changes there is nothing left to absorb it.
    */

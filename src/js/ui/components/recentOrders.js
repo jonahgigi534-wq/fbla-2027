@@ -9,20 +9,12 @@ import { el } from '../dom.js';
 import { getState } from '../../app/store.js';
 import { navigate } from '../../app/router.js';
 import { findLocation } from '../../data/locations.js';
-import { CANCELED, customerOrders } from '../../domain/orders.js';
+import { customerOrders } from '../../domain/orders.js';
 import { formatUSD } from '../../domain/money.js';
+import { statusBadge } from './statusBadge.js';
 
 /** How many orders to list before the customer asks for the rest. */
 const SHOWN_AT_FIRST = 3;
-
-/** Badge color for each status. */
-const STATUS_TONE = {
-  Received: 'info',
-  Baking: 'warning',
-  Ready: 'success',
-  Complete: '',
-  [CANCELED]: 'danger',
-};
 
 /** Whether the whole list is open, kept here so changing the cart does not close it. */
 const view = { isShowingAll: false };
@@ -35,7 +27,6 @@ const view = { isShowingAll: false };
  */
 function orderRow(order) {
   const location = findLocation(order.locationId);
-  const tone = STATUS_TONE[order.status] ?? '';
   return el(
     'button',
     {
@@ -54,7 +45,7 @@ function orderRow(order) {
           }),
         ]),
         el('div', { class: 'order-row__right' }, [
-          el('span', { class: `badge ${tone ? `badge--${tone}` : ''}`, text: order.status }),
+          statusBadge(order.status),
           el('p', { class: 'price', text: formatUSD(order.totals.total) }),
         ]),
       ]),

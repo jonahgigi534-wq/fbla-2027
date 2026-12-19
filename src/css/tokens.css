@@ -87,17 +87,18 @@
   --space-8: 4rem;
 
   /* Shape */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 20px;
-  /* The rounding House of Pies frames every menu photograph with. */
-  --radius-photo: 24px;
-  --radius-pill: 999px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  /* Photographs take the same corners as the cards around them. */
+  --radius-photo: var(--radius-lg);
+  /* Only things that are circles on purpose: avatars, pins, and step numbers. */
+  --radius-round: 50%;
 
   /* Depth */
   --shadow-sm: 0 1px 2px rgba(46, 32, 25, 0.08);
-  --shadow-md: 0 4px 12px rgba(46, 32, 25, 0.1);
-  --shadow-lg: 0 12px 32px rgba(46, 32, 25, 0.16);
+  --shadow-md: 0 2px 6px rgba(46, 32, 25, 0.1);
+  --shadow-lg: 0 6px 16px rgba(46, 32, 25, 0.14);
 
   /* Layout */
   --page-max: 1180px;

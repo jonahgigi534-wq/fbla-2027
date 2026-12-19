@@ -9,12 +9,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   filterItems,
+  matchHelpArticles,
   normalize,
   queryMenu,
   scoreItem,
   sortItems,
 } from '../src/js/domain/search.js';
 import { ALL_ITEMS } from '../src/js/data/menu.js';
+import { HELP_ARTICLES } from '../src/js/data/helpArticles.js';
 
 const keyLime = {
   id: 'a',
@@ -101,4 +103,20 @@ test('searching within a section stays in that section', () => {
   const results = queryMenu(ALL_ITEMS, { query: 'pie', filters: { sectionId: 'bakery' } });
   assert.ok(results.length > 0);
   assert.ok(results.every((item) => item.sectionId === 'bakery'));
+});
+
+test('a help search matches each word, not the whole phrase', () => {
+  const titles = matchHelpArticles(HELP_ARTICLES, 'cancel order').map((article) => article.title);
+  assert.ok(titles.includes('Changing or canceling an order'));
+});
+
+test('a help search finds the guides on promo codes and delivery costs', () => {
+  assert.ok(matchHelpArticles(HELP_ARTICLES, 'promo code').some((a) => a.id === 'promo-codes'));
+  assert.ok(
+    matchHelpArticles(HELP_ARTICLES, 'delivery fee').some((a) => a.id === 'delivery-costs')
+  );
+});
+
+test('an empty help search shows every guide', () => {
+  assert.equal(matchHelpArticles(HELP_ARTICLES, '   ').length, HELP_ARTICLES.length);
 });

@@ -11,14 +11,12 @@
  * screen changes.
  */
 
-import { el, render } from '../dom.js';
+import { el, render, svgEl } from '../dom.js';
 import { getState, update } from '../../app/store.js';
 import { navigate } from '../../app/router.js';
 import { findLocation } from '../../data/locations.js';
 import { countItems } from '../../domain/cart.js';
-
-/** The SVG namespace, for the bag icon. */
-const SVG_NS = 'http://www.w3.org/2000/svg';
+import { countOf } from '../../domain/words.js';
 
 /**
  * The main links, in order. A link counts as current on any screen whose address
@@ -62,16 +60,13 @@ export function headerRestaurant(state) {
  * @returns {SVGSVGElement} The icon.
  */
 function bagIcon() {
-  const icon = document.createElementNS(SVG_NS, 'svg');
-  icon.setAttribute('viewBox', '0 0 24 24');
-  icon.setAttribute('class', 'header-bag__icon');
-  icon.setAttribute('aria-hidden', 'true');
-  for (const d of ['M4.5 8h15l-1.2 13H5.7L4.5 8Z', 'M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10']) {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', d);
-    icon.append(path);
-  }
-  return icon;
+  return svgEl(
+    'svg',
+    { viewBox: '0 0 24 24', class: 'header-bag__icon', 'aria-hidden': 'true' },
+    ['M4.5 8h15l-1.2 13H5.7L4.5 8Z', 'M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10'].map((d) =>
+      svgEl('path', { d })
+    )
+  );
 }
 
 /**
@@ -244,7 +239,7 @@ export function bagLabel(count) {
   if (count === 0) {
     return 'Your order is empty';
   }
-  return `Your order, ${count} ${count === 1 ? 'item' : 'items'}`;
+  return `Your order, ${countOf(count, 'item')}`;
 }
 
 /**

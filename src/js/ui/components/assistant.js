@@ -23,7 +23,7 @@ import { createLauncher, showLauncherOpen } from './assistantLauncher.js';
 /** The chat window's id, which the corner button points at. */
 const PANEL_ID = 'assistant-panel';
 
-/** Screens this narrow get the chat full screen rather than floating. */
+/** Screens this narrow get the chat full screen instead of a floating panel. */
 const FULL_SCREEN_QUERY = '(max-width: 520px)';
 
 /** How long the window takes to shrink away, matched in components.css. */
@@ -212,7 +212,7 @@ function buildCompose() {
     class: 'field__control',
     id: 'assistant-input',
     type: 'text',
-    placeholder: 'Ask about pies, hours, or your order',
+    placeholder: 'Ask a question',
     autocomplete: 'off',
     onKeyDown: (event) => {
       if (event.key === 'Enter') {
@@ -316,7 +316,7 @@ function buildPanel() {
 
   addMessage('assistant', [
     el('p', {
-      text: 'Hi! Ask me about the menu, what is vegetarian, what is sold out, opening hours, or where your order has got to. Tap a question below to start.',
+      text: 'Hello. Ask about the menu, opening hours, or your order, or pick a question below.',
     }),
   ]);
   return panel;
@@ -328,9 +328,6 @@ function buildPanel() {
  * @returns {void}
  */
 export function openAssistant() {
-  if (panel === null) {
-    document.body.append(buildPanel());
-  }
   if (!isOpen) {
     window.clearTimeout(closeTimer);
     panel.classList.remove('assistant--closing');

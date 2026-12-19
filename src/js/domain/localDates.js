@@ -40,7 +40,7 @@ export function startOfDay(isoDate) {
 /**
  * Moves a date forward or back by whole days.
  *
- * Done on the calendar rather than by adding hours, so the day the clocks change
+ * Done on the calendar, not by adding hours, so the day the clocks change
  * still moves by exactly one date.
  *
  * @param {string} isoDate A date such as '2026-11-30'.

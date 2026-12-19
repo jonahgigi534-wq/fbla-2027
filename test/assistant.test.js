@@ -194,7 +194,7 @@ test('the order question sees the same orders the cart lists', () => {
     {
       orderNumber: 7,
       status: 'Complete',
-      slotLabel: 'Collected',
+      slotLabel: '6:45 PM',
       isSeeded: true,
       isDemoCustomer: true,
     },

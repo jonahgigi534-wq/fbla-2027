@@ -14,7 +14,7 @@
 
 import { isWithinOneEdit, normalize, tokenize } from './assistant.js';
 
-/** Words in item names that say how it is served rather than what it is. */
+/** Words in item names that say how it is served, not what it is. */
 const SERVING_WORDS = new Set(['slice', 'whole', 'by', 'the', 'with', 'of', 'and', 'a', 's']);
 
 /** Share of a name's weight the question must cover before it counts as naming it. */
@@ -26,7 +26,7 @@ export const MAX_SHOWN = 4;
 /** Shortest word checked for a one letter typo, the same floor the topic matcher uses. */
 const MIN_FUZZY_LENGTH = 5;
 
-/** What each kind of question is recognised by. Checked in this order. */
+/** What each kind of question is recognized by. Checked in this order. */
 const ASPECTS = [
   { id: 'calories', words: ['calorie', 'calories', 'nutrition', 'healthy'] },
   {
@@ -91,7 +91,7 @@ function wordsMatch(asked, named) {
  * @param {object[]} items Catalog items.
  * @returns {Map<string, number>} Word to number of names it is in.
  */
-export function countNameWords(items) {
+function countNameWords(items) {
   const counts = new Map();
   for (const item of items) {
     for (const word of nameWords(item.name)) {
