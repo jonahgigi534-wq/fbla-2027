@@ -99,6 +99,40 @@ test('a search matching nothing returns nothing rather than everything', () => {
   assert.deepEqual(queryMenu(ALL_ITEMS, { query: 'zzqqxx' }), []);
 });
 
+test('a misspelled word still finds the dish', () => {
+  const namesFor = (query) => queryMenu(ALL_ITEMS, { query }).map((item) => item.name);
+  assert.match(namesFor('strawbery')[0], /strawberry/i);
+  assert.match(namesFor('choclate')[0], /chocolate/i);
+  assert.match(namesFor('bayuo goo')[0], /bayou goo/i);
+  assert.match(namesFor('strawbery pie')[0], /strawberry/i);
+});
+
+test('a word that is on the menu is never treated as a typo', () => {
+  const results = queryMenu(ALL_ITEMS, { query: 'chees' });
+  assert.ok(results.length > 0, 'half a word finds dishes while it is being typed');
+  assert.ok(results.every((item) => /chees/i.test(`${item.name} ${item.description}`)));
+});
+
+test('searching for a diet finds the items tagged with it', () => {
+  const tagged = filterItems(ALL_ITEMS, { dietaryTags: ['vegetarian'] });
+  assert.equal(queryMenu(ALL_ITEMS, { query: 'Vegetarian' }).length, tagged.length);
+  assert.ok(queryMenu(ALL_ITEMS, { query: 'sugar-free' }).length > 0);
+});
+
+test('a diet and a dish together have to match both', () => {
+  const results = queryMenu(ALL_ITEMS, { query: 'vegetarian omelette' });
+  assert.ok(results.length > 0);
+  for (const item of results) {
+    assert.ok(item.dietaryTags.includes('vegetarian'), `${item.name} is not vegetarian`);
+    assert.match(`${item.name} ${item.description}`, /omelette/i);
+  }
+});
+
+test('a diet word in a description still counts when the item has no tag', () => {
+  const names = queryMenu(ALL_ITEMS, { query: 'seasonal' }).map((item) => item.name);
+  assert.ok(names.includes('Fruit Salad'));
+});
+
 test('searching within a section stays in that section', () => {
   const results = queryMenu(ALL_ITEMS, { query: 'pie', filters: { sectionId: 'bakery' } });
   assert.ok(results.length > 0);

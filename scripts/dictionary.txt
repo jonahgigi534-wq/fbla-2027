@@ -507,6 +507,7 @@ collect
 collected
 collection
 college
+colons
 colors
 column
 columns
@@ -740,6 +741,7 @@ dictionaries
 did
 diet
 dietary
+diets
 differ
 difference
 different
@@ -1033,6 +1035,7 @@ for
 force
 forest
 forever
+forgives
 forks
 form
 formal
@@ -1442,6 +1445,7 @@ length
 less
 let
 lets
+letter
 letters
 lettuce
 level
@@ -2022,6 +2026,7 @@ put
 puts
 putting
 quality
+quantities
 quantity
 query
 quesadilla

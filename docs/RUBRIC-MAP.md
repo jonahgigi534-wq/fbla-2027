@@ -7,7 +7,7 @@ are scored in the room.
 
 **Comments, naming, and formatting**
 
-- Every function has a documentation block, private helpers included. 549 of 549,
+- Every function has a documentation block, private helpers included. 552 of 552,
   checked by
   `npm run check`, not by inspection.
 - Every file opens with a short block saying what it is for, and why where that
@@ -85,8 +85,8 @@ are scored in the room.
 
 **Addresses all parts of the prompt, correlation explained in the instructions**
 
-- The clause by clause mapping is in the [setup guide](SETUP.md), under How it
-  covers the topic, and is covered in the presentation itself.
+- The clause by clause mapping is in the [README](../README.md), under How It
+  Covers the Topic, and is covered in the presentation itself.
 - Inside the program, the Help article "How this site covers the topic" maps each part
   of the topic to where it is on screen.
 

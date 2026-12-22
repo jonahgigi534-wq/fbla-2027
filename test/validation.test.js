@@ -143,3 +143,20 @@ test('a card number of all zeros is refused even though it passes the checksum',
   assert.equal(result.valid, false);
   assert.match(result.message, /not a real card number/);
 });
+
+test('a delivery address needs a street name as well as a number', () => {
+  assert.equal(validateStreet('5').valid, false);
+  assert.equal(validateStreet('!!1').valid, false);
+  assert.match(validateStreet('12345').message, /street name/);
+  assert.equal(validateStreet('100 5th St, Apt 2').valid, true);
+  assert.equal(validateStreet('12 Ñandú Ln').valid, true);
+});
+
+test('an email address with stray punctuation is refused', () => {
+  for (const email of ['a,b@c.com', 'a;b@c.com', '<a@c.com>', 'a@c.com.', 'a@c,com', '.a@c.com']) {
+    assert.equal(validateEmail(email).valid, false, email);
+  }
+  for (const email of ['a.b+pie@mail.school-district.org', "o'neil@example.co.uk"]) {
+    assert.equal(validateEmail(email).valid, true, email);
+  }
+});

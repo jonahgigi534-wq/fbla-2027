@@ -2,10 +2,10 @@
 
 An online ordering site for [House of Pies](https://houseofpies.com/), the Houston diner and bakery that's been around since 1967. Browse the menu, order from any of the six locations, set a spending limit, and track your order, while staff run the order queue, stock, and sales reports. Built with plain HTML, CSS, and JavaScript.
 
-To run it, use `npm start` and open <http://localhost:4173>. [docs/SETUP.md](docs/SETUP.md) has the offline version, the staff PIN, and the tests.
-
 ## Quick Navigation
 
+- [**How to Use**](#how-to-use) (Run it, place an order, and open the staff side)
+- [**The Topic**](#how-it-covers-the-topic) (Where each part of the assigned topic is covered)
 - [**Comments & Formatting**](#1-appropriate-use-of-comments-naming-conventions-and-formatting) (1. Appropriate Use of Comments, Naming Conventions, and Formatting)
 - [**Program Modularity**](#2-program-modularity-and-readable-design) (2. Program Modularity and Readable Design)
 - [**Data Storage**](#3-data-storage-and-scope-management) (3. Data Storage and Scope Management)
@@ -14,6 +14,43 @@ To run it, use `npm start` and open <http://localhost:4173>. [docs/SETUP.md](doc
 - [**Libraries & Attribution**](#6-templates-libraries-and-attribution) (6. Templates, Libraries, and Attribution)
 
 ---
+
+## How to Use
+
+**Run it.** You need [Node.js](https://nodejs.org) 20.11 or newer. There's nothing to install.
+
+```bash
+npm start
+```
+
+Then open <http://localhost:4173>. To run it with no server or internet, use `npm run build` and double click `dist/standalone.html`. Keep the whole `dist` folder together, since the photos sit next to that file.
+
+**Place an order.**
+
+1. Press **Menu** and pick the restaurant you're ordering from.
+2. Find something in the category strip, or press the magnifying glass to search. Search forgives a typo and knows diets like "vegetarian".
+3. Press **Add**. Open an item instead to see its ingredients and allergens.
+4. Press the bag icon at the top right. Here you can change quantities, choose pickup, delivery, or dine in, enter a promo code, and set a spending limit.
+5. Press **Go to checkout**, fill in your details, pick a time, and press **Place order**. No real payment is taken.
+6. Follow the order on the next screen. You can change or cancel it until the kitchen starts.
+
+**Open the staff side.** Press **Sign in** at the top right, then **Staff sign in**. The PIN is 1967. From there you can move orders along, change stock, and build sales reports.
+
+**Get help.** Press **Help** for short guides, or the round chat button to ask the Pie Assistant. The [user guide](docs/USER-GUIDE.md) covers every screen, and [docs/SETUP.md](docs/SETUP.md) covers AI answers and the tests.
+
+## How It Covers the Topic
+
+| The topic asks for       | Where it is                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| Products or services     | 355 food, drink, and bakery items, plus 71 catering items that need 48 hours' notice |
+| Place and manage orders  | Track, edit item by item, cancel, reorder, print a receipt                           |
+| Calculate totals         | Money kept in whole cents, with the discount taken off before tax                    |
+| Review order information | Receipts, order history in the cart, and a spending summary                          |
+| Unavailable items        | 11 items are sold out, and each one suggests substitutes                             |
+| Inventory limits         | Add stops at what's left, counting what's in your cart                               |
+| Invalid entries          | Every input is checked for shape, then for whether it fits the order                 |
+| Budget constraints       | A spending limit in the cart that warns you, stops checkout, and says what to remove |
+| Helping the business     | Time slots are capped so the counter doesn't back up                                 |
 
 ## 1. Appropriate Use of Comments, Naming Conventions, and Formatting
 

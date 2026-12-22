@@ -68,8 +68,8 @@ export function validatePhone(value) {
 /**
  * Checks an email address.
  *
- * Deliberately loose, since a strict pattern rejects real addresses more often than it
- * catches typos.
+ * Loose about which names are allowed, since a strict pattern rejects real addresses. It
+ * only refuses punctuation no address uses, such as a comma typed for a dot.
  *
  * @param {string} value Raw text from the field.
  * @returns {{valid: boolean, message: string|null}} The verdict.
@@ -79,11 +79,16 @@ export function validateEmail(value) {
   if (trimmed === '') {
     return fail('Please enter an email address for your receipt.');
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
-    return fail('That does not look like an email address. Check for a missing @ or dot.');
-  }
   if (trimmed.includes('..')) {
     return fail('That email address has two dots in a row. Check it for a typo.');
+  }
+  if (/[,;:<>()[\]"\\]/.test(trimmed)) {
+    return fail(
+      'Email addresses do not use commas, colons, quotes, or brackets. Check for a typo.'
+    );
+  }
+  if (!/^[^\s@.][^\s@]*@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}$/.test(trimmed)) {
+    return fail('That does not look like an email address. Check for a missing @ or dot.');
   }
   return OK;
 }
@@ -118,6 +123,10 @@ export function validateStreet(value) {
   }
   if (!/\d/.test(trimmed)) {
     return fail('A delivery address needs a house or building number.');
+  }
+  // Two letters in a row, so 100 5th St passes and a number on its own does not.
+  if (!/\p{L}{2}/u.test(trimmed)) {
+    return fail('Please add the street name too, for example 3112 Kirby Drive.');
   }
   return OK;
 }

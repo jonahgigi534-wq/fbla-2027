@@ -16,7 +16,7 @@ whole quality gate runs on a machine that has never seen `npm install`.
 | Tests                                       | 418, all passing         |
 | Line coverage, of the files the tests load  | 91%                      |
 | Branch coverage, of the same                | 93%                      |
-| Functions documented                        | 549 of 549               |
+| Functions documented                        | 552 of 552               |
 | Files over 400 lines, outside `data/`       | none                     |
 | Misspelled words, on screen and in the docs | none, across 15,000 plus |
 

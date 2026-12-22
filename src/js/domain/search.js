@@ -2,6 +2,8 @@
  * Searching, filtering, and sorting the menu.
  */
 
+import { MIN_FUZZY_LENGTH, isWithinOneEdit } from './words.js';
+
 /** Every way the results can be ordered, with the label the dropdown shows. */
 export const SORT_OPTIONS = [
   { id: 'relevance', label: 'Best match' },
@@ -142,7 +144,68 @@ export function sortItems(items, sortId, scores) {
 }
 
 /**
+ * Swaps each misspelled word for the menu word it is one typo away from.
+ *
+ * A word that begins any word on the menu is left alone, so half a word still works
+ * while it is being typed.
+ *
+ * @param {string} query Normalized query text.
+ * @param {object[]} items The full catalog, whose words are the ones to match.
+ * @returns {string} The query, with typos corrected where there was a close match.
+ */
+function correctTypos(query, items) {
+  const menuWords = new Set(
+    items.flatMap((item) =>
+      normalize([item.name, item.description, ...item.dietaryTags].join(' ')).split(' ')
+    )
+  );
+  const known = [...menuWords];
+
+  return query
+    .split(' ')
+    .map((word) => {
+      if (word.length < MIN_FUZZY_LENGTH || known.some((menuWord) => menuWord.startsWith(word))) {
+        return word;
+      }
+      const isClose = (menuWord) =>
+        menuWord.length >= MIN_FUZZY_LENGTH && isWithinOneEdit(word, menuWord);
+      return known.find(isClose) ?? word;
+    })
+    .join(' ');
+}
+
+/**
+ * Splits the diets out of a search, so "vegan soup" means soups that are vegan.
+ *
+ * @param {string} query Normalized query text.
+ * @param {object[]} items The full catalog, whose tags are the diets to look for.
+ * @returns {{diets: Array<{tag: string, phrase: string}>, rest: string}} The diets named,
+ *   and the words left over.
+ */
+function splitDiets(query, items) {
+  const tags = [...new Set(items.flatMap((item) => item.dietaryTags))];
+  const diets = tags
+    .map((tag) => ({ tag, phrase: normalize(tag) }))
+    .filter(({ phrase }) => ` ${query} `.includes(` ${phrase} `));
+  const rest = diets.reduce((text, { phrase }) => text.replace(` ${phrase} `, ' '), ` ${query} `);
+  return { diets, rest: rest.trim() };
+}
+
+/**
+ * Reports whether an item fits a diet, by its tag or by its description saying so.
+ *
+ * @param {object} item A finished catalog item.
+ * @param {{tag: string, phrase: string}} diet A diet from splitDiets.
+ * @returns {boolean} True when it fits.
+ */
+function fitsDiet(item, { tag, phrase }) {
+  return item.dietaryTags.includes(tag) || normalize(item.description).includes(phrase);
+}
+
+/**
  * Runs a full menu query: filter, then search, then sort.
+ *
+ * Typos are corrected first, and a diet named in the search works like its filter.
  *
  * @param {object[]} items The full catalog.
  * @param {object} request What the customer is asking for.
@@ -153,15 +216,21 @@ export function sortItems(items, sortId, scores) {
  */
 export function queryMenu(items, request = {}) {
   const filtered = filterItems(items, request.filters);
-  const query = normalize(request.query ?? '');
+  const typed = normalize(request.query ?? '');
 
-  if (query === '') {
+  if (typed === '') {
     return sortItems(filtered, request.sortId ?? 'name');
+  }
+
+  const { diets, rest: query } = splitDiets(correctTypos(typed, items), items);
+  const candidates = filtered.filter((item) => diets.every((diet) => fitsDiet(item, diet)));
+  if (query === '') {
+    return sortItems(candidates, request.sortId ?? 'relevance');
   }
 
   const scores = new Map();
   const matched = [];
-  for (const item of filtered) {
+  for (const item of candidates) {
     const score = scoreItem(item, query);
     if (score > 0) {
       scores.set(item.id, score);

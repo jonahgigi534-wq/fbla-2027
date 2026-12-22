@@ -6,6 +6,8 @@
  * topics.
  */
 
+import { MIN_FUZZY_LENGTH, isWithinOneEdit } from './words.js';
+
 /** Words too common to tell intents apart. */
 const STOP_WORDS = new Set([
   'a',
@@ -62,9 +64,6 @@ const FUZZY_MATCH_SCORE = 8;
 /** Score for a whole phrase appearing in the question. */
 const PHRASE_MATCH_SCORE = 18;
 
-/** Shortest word worth checking for typos. Below this, edits are just other words. */
-const MIN_FUZZY_LENGTH = 5;
-
 /** Below this score, nothing is confidently the answer. */
 const CONFIDENCE_FLOOR = 8;
 
@@ -92,51 +91,6 @@ export function tokenize(text) {
   return normalize(text)
     .split(' ')
     .filter((word) => word.length > 0 && !STOP_WORDS.has(word));
-}
-
-/**
- * Reports whether two words are within one edit of each other.
- *
- * Stops at the second difference, since one typo is the only question being asked.
- *
- * @param {string} first One word.
- * @param {string} second The other.
- * @returns {boolean} True when they differ by at most one edit.
- */
-export function isWithinOneEdit(first, second) {
-  if (first === second) {
-    return true;
-  }
-  const lengthGap = Math.abs(first.length - second.length);
-  if (lengthGap > 1) {
-    return false;
-  }
-
-  const shorter = first.length <= second.length ? first : second;
-  const longer = first.length <= second.length ? second : first;
-
-  let shortIndex = 0;
-  let longIndex = 0;
-  let editsUsed = 0;
-
-  while (shortIndex < shorter.length && longIndex < longer.length) {
-    if (shorter[shortIndex] === longer[longIndex]) {
-      shortIndex += 1;
-      longIndex += 1;
-      continue;
-    }
-    editsUsed += 1;
-    if (editsUsed > 1) {
-      return false;
-    }
-    // Same length means a substitution, so step both. Different means the extra
-    // letter is in the longer word, so step only that one.
-    if (shorter.length === longer.length) {
-      shortIndex += 1;
-    }
-    longIndex += 1;
-  }
-  return true;
 }
 
 /**

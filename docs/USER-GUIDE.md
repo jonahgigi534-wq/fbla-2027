@@ -21,7 +21,8 @@ changes where you can have it delivered and which times you can pick.
 - The magnifying glass at the start of the strip opens search. It offers a few
   suggested searches and every category before you type. It matches item names
   first and ingredients second, so searching `pecan` puts the pecan pies above a
-  burger that happens to mention pecans.
+  burger that happens to mention pecans. A one letter typo still finds the dish, and
+  a diet such as `vegetarian` finds everything tagged with it.
 - The filters above the items narrow to vegetarian, vegan, sugar free, or seasonal,
   and **Available now** hides anything sold out. Sort by best match, price either way,
   or name.

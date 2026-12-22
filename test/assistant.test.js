@@ -13,7 +13,6 @@ import {
   dishName,
   findAnswer,
   findItemsNamed,
-  isWithinOneEdit,
   normalize,
   tokenize,
 } from '../src/js/domain/assistant.js';
@@ -80,17 +79,6 @@ test('normalises punctuation and casing away', () => {
 
 test('drops words too common to tell intents apart', () => {
   assert.deepEqual(tokenize('do you have any vegan food'), ['vegan', 'food']);
-});
-
-test('treats a one letter difference as the same word', () => {
-  assert.equal(isWithinOneEdit('vegetarian', 'vegitarian'), true);
-  assert.equal(isWithinOneEdit('discount', 'discounts'), true);
-  assert.equal(isWithinOneEdit('order', 'oder'), true);
-});
-
-test('does not treat genuinely different words as the same', () => {
-  assert.equal(isWithinOneEdit('vegetarian', 'vegan'), false);
-  assert.equal(isWithinOneEdit('pickup', 'delivery'), false);
 });
 
 for (const [question, expected] of PHRASINGS) {
