@@ -4,7 +4,7 @@ An online ordering site for [House of Pies](https://houseofpies.com/), the Houst
 
 ## Quick Navigation
 
-- [**How to Use**](#how-to-use) (Run it, place an order, and open the staff side)
+- [**How to Use**](#how-to-use) (Place an order, open the staff side, and get help)
 - [**The Topic**](#how-it-covers-the-topic) (Where each part of the assigned topic is covered)
 - [**Comments & Formatting**](#1-appropriate-use-of-comments-naming-conventions-and-formatting) (1. Appropriate Use of Comments, Naming Conventions, and Formatting)
 - [**Program Modularity**](#2-program-modularity-and-readable-design) (2. Program Modularity and Readable Design)
@@ -17,13 +17,7 @@ An online ordering site for [House of Pies](https://houseofpies.com/), the Houst
 
 ## How to Use
 
-**Run it.** You need [Node.js](https://nodejs.org) 20.11 or newer. There's nothing to install.
-
-```bash
-npm start
-```
-
-Then open <http://localhost:4173>. To run it with no server or internet, use `npm run build` and double click `dist/standalone.html`. Keep the whole `dist` folder together, since the photos sit next to that file.
+This is a website where customers order food from House of Pies and staff manage those orders. It runs in a web browser, with or without internet.
 
 **Place an order.**
 
@@ -36,7 +30,7 @@ Then open <http://localhost:4173>. To run it with no server or internet, use `np
 
 **Open the staff side.** Press **Sign in** at the top right, then **Staff sign in**. The PIN is 1967. From there you can move orders along, change stock, and build sales reports.
 
-**Get help.** Press **Help** for short guides, or the round chat button to ask the Pie Assistant. The [user guide](docs/USER-GUIDE.md) covers every screen, and [docs/SETUP.md](docs/SETUP.md) covers AI answers and the tests.
+**Get help.** Press **Help** for short guides, or the round chat button to ask the Pie Assistant. The [user guide](docs/USER-GUIDE.md) covers every screen.
 
 ## How It Covers the Topic
 
@@ -99,15 +93,6 @@ Each value is stored in the type that fits it. Money is kept as a whole number o
 - **Arrays and Lists**: The menu, the cart, and the order history are arrays. Each cart line is an object (e.g., `{ name, priceCents, quantity, note }`).
 - **Dictionaries**: `stockOverrides` maps an item's id to the stock count staff set for it. Reports use a `Map` to add up each group's revenue, items, and orders.
 - **Variable Scope**: Working values stay inside the function that needs them (e.g., `taxableBase` in `calculateOrderTotals()`). Data that every screen shares lives only in `store.js`.
-
-The same OOP ideas apply to how data is stored:
-
-| OOP Concept                              | Project Implementation                                                                                                                                          |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Encapsulation (data hiding)**          | Only `storage.js` reads and writes the saved orders. Every change goes through `update()`, which saves it and redraws the screen.                               |
-| **Inheritance (reusing code)**           | Each new `state` starts as a copy of the last one, then changes only what it needs to. This is copying, not class inheritance, but it reuses data the same way. |
-| **Polymorphism (multiple forms)**        | A promo code can take off a percent, a set amount, or the delivery fee. The same pricing function handles all three.                                            |
-| **Abstraction (simplifying complexity)** | `save()` hides where the data goes. If the browser blocks saving, it keeps the data in memory, and the rest of the program works the same.                      |
 
 **Example Code (from `src/js/app/store.js`):**
 
