@@ -85,10 +85,8 @@ are scored in the room.
 
 **Addresses all parts of the prompt, correlation explained in the instructions**
 
-- The clause by clause mapping is in the [README](../README.md), under How It
-  Covers the Topic, and is covered in the presentation itself.
 - Inside the program, the Help article "How this site covers the topic" maps each part
-  of the topic to where it is on screen.
+  of the topic to where it is on screen. The presentation covers it too.
 
 **A presentable report the user can customize and analyze**
 

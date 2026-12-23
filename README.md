@@ -5,7 +5,6 @@ An online ordering site for [House of Pies](https://houseofpies.com/), the Houst
 ## Quick Navigation
 
 - [**How to Use**](#how-to-use) (Place an order, open the staff side, and get help)
-- [**The Topic**](#how-it-covers-the-topic) (Where each part of the assigned topic is covered)
 - [**Comments & Formatting**](#1-appropriate-use-of-comments-naming-conventions-and-formatting) (1. Appropriate Use of Comments, Naming Conventions, and Formatting)
 - [**Program Modularity**](#2-program-modularity-and-readable-design) (2. Program Modularity and Readable Design)
 - [**Data Storage**](#3-data-storage-and-scope-management) (3. Data Storage and Scope Management)
@@ -31,20 +30,6 @@ This is a website where customers order food from House of Pies and staff manage
 **Open the staff side.** Press **Sign in** at the top right, then **Staff sign in**. The PIN is 1967. From there you can move orders along, change stock, and build sales reports.
 
 **Get help.** Press **Help** for short guides, or the round chat button to ask the Pie Assistant. The [user guide](docs/USER-GUIDE.md) covers every screen.
-
-## How It Covers the Topic
-
-| The topic asks for       | Where it is                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| Products or services     | 355 food, drink, and bakery items, plus 71 catering items that need 48 hours' notice |
-| Place and manage orders  | Track, edit item by item, cancel, reorder, print a receipt                           |
-| Calculate totals         | Money kept in whole cents, with the discount taken off before tax                    |
-| Review order information | Receipts, order history in the cart, and a spending summary                          |
-| Unavailable items        | 11 items are sold out, and each one suggests substitutes                             |
-| Inventory limits         | Add stops at what's left, counting what's in your cart                               |
-| Invalid entries          | Every input is checked for shape, then for whether it fits the order                 |
-| Budget constraints       | A spending limit in the cart that warns you, stops checkout, and says what to remove |
-| Helping the business     | Time slots are capped so the counter doesn't back up                                 |
 
 ## 1. Appropriate Use of Comments, Naming Conventions, and Formatting
 
