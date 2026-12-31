@@ -4,7 +4,7 @@ An online ordering site for [House of Pies](https://houseofpies.com/), the Houst
 
 ## Quick Navigation
 
-- [**How to Use**](#how-to-use) (Place an order, open the staff side, and get help)
+- [**How to Use**](#how-to-use) (Start the program, place an order, open the staff side, and get help)
 - [**Comments & Formatting**](#1-appropriate-use-of-comments-naming-conventions-and-formatting) (1. Appropriate Use of Comments, Naming Conventions, and Formatting)
 - [**Program Modularity**](#2-program-modularity-and-readable-design) (2. Program Modularity and Readable Design)
 - [**Data Storage**](#3-data-storage-and-scope-management) (3. Data Storage and Scope Management)
@@ -17,6 +17,8 @@ An online ordering site for [House of Pies](https://houseofpies.com/), the Houst
 ## How to Use
 
 This is a website where customers order food from House of Pies and staff manage those orders. It runs in a web browser, with or without internet.
+
+**Start the program.** Install [Node.js](https://nodejs.org) 20.11 or newer, run `npm start` in this folder, and open <http://localhost:4173>. For one offline copy, run `npm run build` and double click `dist/standalone.html`. [Setup](docs/SETUP.md) has the details.
 
 **Place an order.**
 
