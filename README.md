@@ -2,9 +2,29 @@
 
 An online ordering site for [House of Pies](https://houseofpies.com/), the Houston diner and bakery that's been around since 1967. Browse the menu, order from any of the six locations, set a spending limit, and track your order, while staff run the order queue, stock, and sales reports. Built with plain HTML, CSS, and JavaScript.
 
+## How It Meets the Topic
+
+The topic asks for a digital ordering system for a local business. House of Pies is a local business with two groups to help, so the program has a side for each.
+
+**Customers get an easier way to order.**
+
+- **Products and services**: The full menu is searchable, catering included.
+- **Orders**: Customers can place, track, change, cancel, and repeat an order.
+- **Totals**: The cart updates the discount, delivery fee, tax, and tip with every change.
+- **Unavailable items**: A sold out dish stays on the menu and offers three others in its place.
+- **Budget**: A spending limit holds checkout when the total goes over, and names what to remove.
+
+**Staff get a clearer view of the business.**
+
+- **Order queue**: Each order moves from received to baking, ready, and complete, so nothing gets lost.
+- **Inventory**: Staff set the stock for each dish, and customers can't order more than is left.
+- **Sales reports**: Staff see what sells, where, and when, which helps them plan what to bake.
+
 ## Quick Navigation
 
+- [**Topic**](#how-it-meets-the-topic) (How the program answers the assigned topic)
 - [**How to Use**](#how-to-use) (Start the program, place an order, open the staff side, and get help)
+- [**Input Validation**](#input-validation) (How entries are checked, with an example)
 - [**Comments & Formatting**](#1-appropriate-use-of-comments-naming-conventions-and-formatting) (1. Appropriate Use of Comments, Naming Conventions, and Formatting)
 - [**Program Modularity**](#2-program-modularity-and-readable-design) (2. Program Modularity and Readable Design)
 - [**Data Storage**](#3-data-storage-and-scope-management) (3. Data Storage and Scope Management)
@@ -32,6 +52,33 @@ This is a website where customers order food from House of Pies and staff manage
 **Open the staff side.** Press **Sign in** at the top right, then **Staff sign in**. The PIN is 1967. From there you can move orders along, change stock, and build sales reports.
 
 **Get help.** Press **Help** for short guides, or the round chat button to ask the Pie Assistant. The [user guide](docs/USER-GUIDE.md) covers every screen.
+
+## Input Validation
+
+Checkout checks entries in two ways. The first is syntactical: is it written correctly? The second is semantic: does it make sense? The card number shows both.
+
+| Check           | Question                              | Example that fails    | What the customer sees                                                  |
+| --------------- | ------------------------------------- | --------------------- | ----------------------------------------------------------------------- |
+| **Syntactical** | Is it 13 to 19 digits?                | `4242 4242`           | "Card numbers are between 13 and 19 digits long."                       |
+| **Semantic**    | Do the digits pass the Luhn checksum? | `4242 4242 4242 4243` | "That card number fails its checksum, so a digit is probably mistyped." |
+
+The Luhn checksum is the test real card numbers are built to pass. Starting from the right, it doubles every second digit, takes 9 off any result over 9, and adds everything up. The total has to divide evenly by 10, so one mistyped digit is always caught.
+
+**Example Code (from `src/js/domain/validation.js`):**
+
+```js
+if (digits.length < 13 || digits.length > 19) {
+  return fail('Card numbers are between 13 and 19 digits long.');
+}
+```
+
+```js
+if (!passesLuhn(digits)) {
+  return fail('That card number fails its checksum, so a digit is probably mistyped.');
+}
+```
+
+ZIP codes work the same way. `validateZip()` checks for five digits, then `checkDeliveryZip()` checks that the chosen restaurant delivers there.
 
 ## 1. Appropriate Use of Comments, Naming Conventions, and Formatting
 
@@ -144,7 +191,7 @@ Each folder has one job, and the folder names say what it is.
 
 ## 6. Templates, Libraries, and Attribution
 
-No template was used, and the program runs on no frameworks or libraries. These are the outside tools, fonts, and data it uses.
+No template was used. The program uses no third-party JavaScript frameworks or runtime libraries. It uses the following external tools, services, fonts, and data sources.
 
 | Library           | Author                           | License                     | Function                                                          |
 | ----------------- | -------------------------------- | --------------------------- | ----------------------------------------------------------------- |
