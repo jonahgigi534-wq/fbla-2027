@@ -17,6 +17,9 @@ const ROOT = join(import.meta.dirname, '..');
 /** Files whose prose is checked for stale figures. */
 const PROSE = ['README.md', 'docs', 'presentation'];
 
+/** A copy of the project made for the slides. Its figures were true when it was made. */
+const SNAPSHOT = 'presentation/ide-showcase/';
+
 /**
  * Lists every file under a path, or just the file when it is one.
  *
@@ -169,8 +172,12 @@ async function readProse() {
       if (!file.endsWith('.md') && !file.endsWith('.js')) {
         continue;
       }
+      const id = relative(ROOT, file).split(sep).join('/');
+      if (id.startsWith(SNAPSHOT)) {
+        continue;
+      }
       documents.push({
-        id: relative(ROOT, file).split(sep).join('/'),
+        id,
         text: await readFile(file, 'utf8'),
       });
     }

@@ -15,13 +15,11 @@ import {
   rowTotals,
   sortRows,
 } from '../../../domain/reports.js';
+import { formatMetric, groupLabel, metricLabel } from '../../../app/reportNames.js';
 import {
   TOP_ROWS,
-  formatMetric,
-  groupLabel,
   isTimeGrouping,
   labelForKey,
-  metricLabel,
   setGroupBy,
   sortByColumn,
   view,

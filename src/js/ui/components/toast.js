@@ -16,6 +16,9 @@ const ERROR_VISIBLE_MS = 9000;
 /** The live region, created once and reused. */
 let host = null;
 
+/** The last error shown, kept after it fades, since asking about it takes longer. */
+let latestError = null;
+
 /**
  * Creates the toast container on first use.
  *
@@ -40,6 +43,7 @@ function ensureHost() {
 export function showToast(message, tone = 'success') {
   const container = ensureHost();
   const isError = tone === 'error';
+  latestError = isError ? message : null;
 
   const node = el('div', { class: `toast toast--${tone}` }, [
     el('span', { class: 'toast__text', text: message }),
@@ -75,11 +79,21 @@ export function showResult(result) {
 }
 
 /**
+ * The last error shown on this page, unless something has worked since.
+ *
+ * @returns {string|null} The message, or null when there is none.
+ */
+export function lastError() {
+  return latestError;
+}
+
+/**
  * Clears every message on screen.
  *
  * @returns {void}
  */
 export function clearToasts() {
+  latestError = null;
   if (host !== null) {
     host.replaceChildren();
   }

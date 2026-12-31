@@ -204,3 +204,30 @@ test('markdown the model adds anyway is stripped before it is shown', () => {
   const raw = '## Pies\n\n- **Pecan Pie Slice** is $5.50\n* __Key Lime__ too\n\n\n\nEnjoy.';
   assert.equal(cleanAnswer(raw), 'Pies\n\nPecan Pie Slice is $5.50\nKey Lime too\n\nEnjoy.');
 });
+
+test('what the site found for the question goes along with it, last', () => {
+  const lookup = { text: 'Cheeseburger is $13.95.', items: [findItem('bayou-goo-pie-slice')] };
+  const prompt = buildSystemPrompt(facts({ lookup }));
+  assert.match(
+    prompt,
+    /LOOKUP\nCheeseburger is \$13\.95\.\nItems shown: Bayou Goo Pie Slice \(\$4\.95\)\.$/
+  );
+  assert.match(buildSystemPrompt(facts()), /The search found nothing for this question\.$/);
+});
+
+test('the model is told that where a dish is means where on the menu', () => {
+  assert.match(buildSystemPrompt(facts()), /Never answer that with restaurant addresses/);
+});
+
+test('the model is told which restaurant is theirs, or that none is known', () => {
+  const knows = { restaurant: 'Cypress', dish: 'Bayou Goo Pie' };
+  const prompt = buildSystemPrompt(facts({ knows }));
+  assert.match(
+    prompt,
+    /Their restaurant is Cypress\.\nThey have the page for Bayou Goo Pie open\./
+  );
+
+  const unknown = buildSystemPrompt(facts({ selectedLocationId: null }));
+  assert.match(unknown, /Their restaurant is not known yet/);
+  assert.ok(!unknown.includes('the one the customer has picked'));
+});

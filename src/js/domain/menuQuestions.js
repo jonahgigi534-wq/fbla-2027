@@ -1,210 +1,200 @@
 /**
- * Questions about something on the menu, for the Pie Assistant.
+ * Reads what a menu question asks for, besides the food itself: a price limit, a diet,
+ * something to leave out, the cheapest or the priciest, a size, and whether it wants a
+ * price, a place on the menu, or what is in it.
  *
- * The topic matcher in domain/assistant.js knows about hours, delivery, diets and
- * the like, but not about dishes. Asked "where is bayou goo pie" it saw the word
- * where and listed the six restaurants. This reads the question for a dish or a
- * category by name first, and works out what was asked about it: where, how much,
- * whether it is in stock, what is in it, or what it is safe for. The answers
- * themselves are worded in domain/menuAnswers.js.
- *
- * Words that appear in many item names, such as pie, count for less than words that
- * name one dish, such as bayou, so "pie" alone does not match every pie on the menu.
+ * domain/dishFinder.js finds the food. The answers are worded in domain/menuAnswers.js
+ * and domain/menuLists.js.
  */
 
-import { normalize, tokenize } from './assistant.js';
-import { MIN_FUZZY_LENGTH, isWithinOneEdit } from './words.js';
+import { baseForm } from './spelling.js';
 
-/** Words in item names that say how it is served, not what it is. */
-const SERVING_WORDS = new Set(['slice', 'whole', 'by', 'the', 'with', 'of', 'and', 'a', 's']);
+/** A price as people type it: $5, 5 dollars, 4.99. */
+const AMOUNT = String.raw`\$?\s*(\d+(?:\.\d{1,2})?)(?![\d:])(?!\s*(?:cal|kcal|people|person|min|mile|gram|g\b|am\b|pm\b|slice))`;
 
-/** Share of a name's weight the question must cover before it counts as naming it. */
-const ITEM_COVERAGE = 0.75;
+/** Ways of saying a price limit. Checked in order. */
+const PRICE_PATTERNS = [
+  {
+    regex: new RegExp(`between ${AMOUNT}\\s*(?:dollars|bucks)?\\s*(?:and|to|-)\\s*${AMOUNT}`),
+    ends: 2,
+  },
+  {
+    regex: new RegExp(
+      `(?:under|below|less than|cheaper than|up to|at most|no more than|within|max(?:imum)?(?: of)?)\\s*${AMOUNT}`
+    ),
+    ends: 1,
+  },
+  {
+    regex: new RegExp(
+      `${AMOUNT}\\s*(?:dollars|bucks)?\\s*(?:or less|or under|max|and under|budget)`
+    ),
+    ends: 1,
+  },
+  { regex: new RegExp(`(?:over|above|more than|at least)\\s*${AMOUNT}`), ends: -1 },
+  { regex: /\$\s*(\d+(?:\.\d{1,2})?)/, ends: 1 },
+  { regex: /(\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)/, ends: 1 },
+];
 
-/** Most items an answer shows as tiles. */
-export const MAX_SHOWN = 4;
+/** Words that ask for a diet, and the menu tag each one means. */
+const DIETS = [
+  { phrase: 'vegan', tag: 'vegan' },
+  { phrase: 'vegetarian', tag: 'vegetarian' },
+  { phrase: 'sugar free', tag: 'sugar-free' },
+  { phrase: 'seasonal', tag: 'seasonal' },
+];
+
+/** Ways of saying what to leave out. The word itself is the first group. */
+const AVOID_PATTERNS = [
+  /\b(\w+) free\b/g,
+  /\b(\w+) (?:allergy|allergies|allergic|intolerant|intolerance)\b/g,
+  /\b(?:without|no|not|avoid|hate|minus|allergic to|allergy to|intolerant to|sensitive to|free of|free from|dont (?:like|want|eat)|cant (?:have|eat)) (?:any |the |to )*(\w+)(?: (?:and|or) (\w+))?/g,
+];
 
 /** What each kind of question is recognized by. Checked in this order. */
 const ASPECTS = [
-  { id: 'calories', words: ['calorie', 'calories', 'nutrition', 'healthy'] },
+  { id: 'calories', test: /\b(calories?|cals?|nutrition|healthy|protein|carbs?)\b/ },
   {
-    id: 'diet',
-    words: [
-      'vegetarian',
-      'vegan',
-      'gluten',
-      'allergy',
-      'allergic',
-      'allergen',
-      'allergens',
-      'nut',
-      'nuts',
-      'dairy',
-      'wheat',
-      'soy',
-      'sugar',
-      'safe',
-    ],
+    id: 'add',
+    test: /\b(add|put) .*\b(cart|order|bag|basket)\b|^(add|order|get me|gimme|give me)\b/,
   },
-  { id: 'price', words: ['much', 'cost', 'costs', 'price', 'priced', 'expensive', 'dollars'] },
-  { id: 'stock', words: ['stock', 'available', 'left', 'sold', 'still'] },
-  { id: 'contents', words: ['ingredients', 'made', 'contain', 'contains', 'inside', 'taste'] },
-  { id: 'where', words: ['where', 'which', 'find', 'location', 'locations', 'restaurant'] },
+  { id: 'price', test: /\b(how much|cost|costs|prices?|priced|expensive|total)\b/ },
+  { id: 'stock', test: /\b(stock|available|left|sold out|still have|unavailable)\b/ },
+  { id: 'where', test: /\b(where|wheres|find|which (section|category|part)|located|location)\b/ },
+  {
+    id: 'contents',
+    test: /\b(ingredients?|made (of|with|from)|contains?|inside|whats in|what is in|what are in|comes? (with|on)|in it|on it|taste)\b/,
+  },
+  { id: 'size', test: /\b(how (big|large|many)|size|serves|serving)\b/ },
 ];
 
 /**
- * The words of a name that say what it is.
+ * Reads a price limit.
  *
- * @param {string} name An item or category name.
- * @returns {string[]} Its distinct meaningful words.
+ * @param {string} raw The question as typed, in lowercase.
+ * @returns {{minCents: number|null, maxCents: number|null}} The limits, null for none.
  */
-function nameWords(name) {
-  return [...new Set(normalize(name).split(' '))].filter(
-    (word) => word.length > 0 && !SERVING_WORDS.has(word)
-  );
-}
-
-/**
- * Whether a word from the question is the same as a word from a name, allowing a
- * plural and, for longer words, one typo.
- *
- * @param {string} asked A word from the question.
- * @param {string} named A word from a name.
- * @returns {boolean} True when they match.
- */
-function wordsMatch(asked, named) {
-  if (asked === named || asked === `${named}s` || named === `${asked}s`) {
-    return true;
-  }
-  return (
-    asked.length >= MIN_FUZZY_LENGTH &&
-    named.length >= MIN_FUZZY_LENGTH &&
-    isWithinOneEdit(asked, named)
-  );
-}
-
-/**
- * Counts how many item names each word appears in.
- *
- * @param {object[]} items Catalog items.
- * @returns {Map<string, number>} Word to number of names it is in.
- */
-function countNameWords(items) {
-  const counts = new Map();
-  for (const item of items) {
-    for (const word of nameWords(item.name)) {
-      counts.set(word, (counts.get(word) ?? 0) + 1);
+export function readPrice(raw) {
+  for (const { regex, ends } of PRICE_PATTERNS) {
+    const match = raw.match(regex);
+    if (match) {
+      const cents = match.slice(1, 3).map((value) => Math.round(Number(value) * 100));
+      if (ends === 2) {
+        return { minCents: Math.min(...cents), maxCents: Math.max(...cents) };
+      }
+      return ends === 1
+        ? { minCents: null, maxCents: cents[0] }
+        : { minCents: cents[0], maxCents: null };
     }
   }
-  return counts;
+  return { minCents: null, maxCents: null };
 }
 
 /**
- * Scores how fully a question names one item.
+ * Reads what to leave out, such as nuts or mushrooms.
  *
- * @param {string[]} asked The question's words.
- * @param {string[]} words The item's name words.
- * @param {Map<string, number>} counts From countNameWords.
- * @returns {{coverage: number, matched: number}} The score.
+ * @param {string} text The corrected question.
+ * @param {object} tables What counts as something to leave out.
+ * @param {Object<string, string[]>} tables.avoidable Words mapped to allergen ids.
+ * @param {Set<string>} tables.menuForms Base forms of every word on the menu.
+ * @param {Set<string>} tables.fillerForms Base forms that never name food.
+ * @returns {Array<{word: string, form: string, allergens: string[]}>} What to avoid. The
+ *   allergens are empty for an ordinary ingredient.
  */
-function scoreName(asked, words, counts) {
-  let total = 0;
-  let covered = 0;
-  let matched = 0;
-  for (const word of words) {
-    const inNames = counts.get(word) ?? 1;
-    const weight = 1 / inNames;
-    total += weight;
-    if (asked.some((candidate) => wordsMatch(candidate, word))) {
-      covered += weight;
-      matched += 1;
+function readAvoided(text, { avoidable, menuForms, fillerForms }) {
+  const found = new Map();
+  for (const pattern of AVOID_PATTERNS) {
+    for (const match of text.matchAll(pattern)) {
+      for (const word of match.slice(1).filter(Boolean)) {
+        const form = baseForm(word);
+        const allergens = avoidable[form] ?? [];
+        const isFood = allergens.length > 0 || (menuForms.has(form) && !fillerForms.has(form));
+        if (isFood && word !== 'sugar') {
+          found.set(form, { word, form, allergens });
+        }
+      }
     }
   }
-  return { coverage: total === 0 ? 0 : covered / total, matched };
+  return [...found.values()];
 }
 
 /**
- * Finds the items a question names, best match first. A slice and a whole pie of the
- * same name both come back, since the question usually means either. A question that
- * fits more dishes than an answer can show names none of them.
+ * Reads whether the cheapest or the priciest is wanted.
  *
- * @param {string} question Whatever the customer typed.
- * @param {object[]} items Catalog items.
- * @returns {object[]} The items named, or an empty list.
+ * @param {string} text The corrected question.
+ * @returns {string|null} 'cheapest', 'priciest', or null.
  */
-export function findItemMentions(question, items) {
-  const asked = tokenize(question);
-  if (asked.length === 0) {
-    return [];
+function readSort(text) {
+  if (/\b(most expensive|priciest|costliest|highest price)\b/.test(text)) {
+    return 'priciest';
   }
-  const counts = countNameWords(items);
-  const scored = items
-    .map((item) => {
-      const words = nameWords(item.name);
-      return { item, size: words.length, ...scoreName(asked, words, counts) };
-    })
-    .filter((entry) => entry.coverage >= ITEM_COVERAGE && (entry.matched >= 2 || entry.size === 1));
-  if (scored.length === 0) {
-    return [];
-  }
-  const rank = (entry) => entry.coverage + entry.matched;
-  const best = Math.max(...scored.map(rank));
-  const top = scored.filter((entry) => rank(entry) >= best - 1e-9).map((entry) => entry.item);
-  return top.length <= MAX_SHOWN ? top : [];
-}
-
-/**
- * Finds a category the question names. A full name wins, longest first. Failing
- * that, a whole section such as Drinks, and failing that the last word of a category
- * name when no other category ends the same way, so "burgers" finds Crafted Burgers
- * but "pies" does not pick one pie category of several.
- *
- * Only a full category name is exact. The looser matches give way to a topic the
- * assistant knows, so "order status" is not read as the Special Orders category.
- *
- * @param {string} question Whatever the customer typed.
- * @param {object[]} sections The menu sections, each with its categories.
- * @returns {{id: string, name: string, key: string, isExact: boolean}|null} The part
- *   of the menu, with the item field that places an item in it, or null.
- */
-export function findCategoryMention(question, sections) {
-  const asked = tokenize(question);
-  const isAsked = (word) => asked.some((candidate) => wordsMatch(candidate, word));
-  const significant = (name) => nameWords(name).filter((word) => !/^\d+$/.test(word));
-  const categories = sections.flatMap((section) =>
-    section.categories.map((category) => ({
-      id: category.id,
-      name: category.name,
-      key: 'categoryId',
-      words: significant(category.name),
-    }))
-  );
-  const full = categories
-    .filter((entry) => entry.words.length > 0 && entry.words.every(isAsked))
-    .sort((a, b) => b.words.length - a.words.length);
-  const section = sections.find((candidate) => significant(candidate.name).every(isAsked));
-  const byLastWord = categories.filter(
-    (entry) => entry.words.length > 0 && isAsked(entry.words[entry.words.length - 1])
-  );
-  if (full.length > 0) {
-    return { id: full[0].id, name: full[0].name, key: 'categoryId', isExact: true };
-  }
-  if (section) {
-    return { id: section.id, name: section.name, key: 'sectionId', isExact: false };
-  }
-  return byLastWord.length === 1
-    ? { id: byLastWord[0].id, name: byLastWord[0].name, key: 'categoryId', isExact: false }
+  return /\b(cheapest|cheaper|cheap|least expensive|lowest price|less expensive)\b/.test(text)
+    ? 'cheapest'
     : null;
 }
 
 /**
- * Works out what the question wants to know about the thing it names.
+ * Reads everything a menu question asks for besides the food.
  *
- * @param {string} question Whatever the customer typed.
- * @returns {string} One of calories, diet, price, stock, contents, where, or general.
+ * @param {string[]} words The question's words, corrected.
+ * @param {string} raw The question exactly as typed.
+ * @param {object} tables What readAvoided takes, and more.
+ * @param {string[]} tables.allergenOnly Allergen words that never name a dish.
+ * @returns {object} The request: text, minCents, maxCents, diets, avoid, containing,
+ *   isAllergy, sort, size, isSoldOutAsked, wantsBest, people, aspect, isAboutEarlier, and
+ *   usedForms, the words that are not food because they were read here.
  */
-export function questionAspect(question) {
-  const words = normalize(question).split(' ');
-  const aspect = ASPECTS.find((candidate) => candidate.words.some((word) => words.includes(word)));
-  return aspect ? aspect.id : 'general';
+export function readRequest(words, raw, tables) {
+  const text = words.join(' ');
+  const has = (regex) => regex.test(text);
+  const diets = DIETS.filter(({ phrase }) => ` ${text} `.includes(` ${phrase} `));
+  const avoid = readAvoided(text, tables);
+  const avoidedForms = avoid.map((entry) => entry.form);
+  const containing = words
+    .map(baseForm)
+    .filter((form) => tables.allergenOnly.includes(form) && !avoidedForms.includes(form));
+  const people = text.match(/\b(\d+) (?:people|person|guests|kids|friends|of us)\b/);
+  const [isWhole, isSlice] = [has(/\bwhole\b/), has(/\bslices?\b/)];
+  const size = isWhole ? 'whole' : 'slice';
+
+  return {
+    text,
+    ...readPrice(raw.toLowerCase()),
+    diets: diets.map((diet) => diet.tag),
+    avoid,
+    containing: [...new Set(containing)],
+    isAllergy: has(/\b(allerg\w*|intoleran\w*|sensitive)\b/),
+    sort: readSort(text),
+    // "A slice or a whole pie" asks about both.
+    size: isWhole === isSlice ? null : size,
+    isSoldOutAsked: has(/\b(sold out|out of stock|unavailable|ran out|run out)\b/),
+    wantsBest: has(
+      /\b(best|popular|favorites?|recommend\w*|famous|good|should i|suggest\w*|bestsellers?)\b/
+    ),
+    people: people ? Number(people[1]) : null,
+    aspect: ASPECTS.find((aspect) => aspect.test.test(text))?.id ?? 'general',
+    isAboutEarlier: has(/\b(it|its|that|this|them|those|these|they|one|ones)\b/),
+    usedForms: new Set([
+      ...diets.flatMap((diet) => diet.phrase.split(' ')),
+      ...avoidedForms,
+      ...containing,
+      ...(isWhole || isSlice ? ['slice', 'whole'] : []),
+    ]),
+  };
+}
+
+/**
+ * Whether a request narrows the menu, by price, diet, or anything else.
+ *
+ * @param {object} request From readRequest.
+ * @returns {boolean} True when there is something to filter or sort by.
+ */
+export function isNarrowed(request) {
+  return (
+    request.minCents !== null ||
+    request.maxCents !== null ||
+    request.sort !== null ||
+    request.diets.length > 0 ||
+    request.avoid.length > 0 ||
+    request.containing.length > 0
+  );
 }

@@ -1,183 +1,90 @@
 /**
- * The Pie Assistant's answers about the menu, and the order it tries them in.
+ * The Pie Assistant's answers about dishes the customer named: what one costs, where it
+ * is on the menu, what is in it, who can eat it, and how two of them compare.
  *
- * A question that names a dish is answered about that dish. One that names a whole
- * category exactly is answered about the category. After that the assistant's own
- * topics, such as hours and delivery, get their turn, so "order status" is not read as
- * the Special Orders category. Anything left is searched for on the menu, so "anything
- * with strawberries" still finds something.
+ * Every sentence is built from the menu, so it matches what the screens show.
  */
 
+import { dishName } from './assistant.js';
+import { findSubstitutes, LOW_STOCK_THRESHOLD } from './inventory.js';
 import { formatUSD } from './money.js';
-import { LOW_STOCK_THRESHOLD } from './inventory.js';
-import { normalize, tokenize } from './assistant.js';
-import {
-  MAX_SHOWN,
-  findCategoryMention,
-  findItemMentions,
-  questionAspect,
-} from './menuQuestions.js';
+import { SALES_TAX_BASIS_POINTS } from './pricing.js';
+import { baseForm, wordsOf } from './spelling.js';
 
-/** Words that ask a question instead of naming food, dropped before a menu search. */
-const QUESTION_WORDS = new Set([
-  'where',
-  'how',
-  'much',
-  'cost',
-  'costs',
-  'price',
-  'sell',
-  'serve',
-  'find',
-  'want',
-  'like',
-  'menu',
-  'buy',
-  'order',
-  'which',
-  'who',
-  'when',
-  'tell',
-  'about',
-  'your',
-  'show',
-  'need',
-  'looking',
-  'good',
-  'try',
-  'get',
-  'got',
-  'have',
-  'any',
-  'anything',
-  'something',
-  'some',
-  'there',
-  'eat',
-]);
+/** Most items an answer shows as tiles. */
+export const MAX_SHOWN = 4;
 
-/** Words a question about the restaurants themselves uses, besides the topic's own. */
-const PLACE_WORDS = new Set([
-  'closest',
-  'nearest',
-  'nearby',
-  'close',
-  'located',
-  'open',
-  'one',
-  'many',
-  'store',
-  'stores',
-  'shop',
-  'directions',
-  'houston',
-]);
+/** Most categories worth naming when saying where something is. */
+const MAX_CATEGORIES = 3;
+
+/** Descriptions that leave part of the dish up to the customer or the kitchen. */
+const OPEN_ENDED = /\b(choice|any|assorted|variety|soup of the day|flavors?)\b/i;
+
+/** Said whenever allergens come up. */
+export const ALLERGY_NOTE =
+  'That is read from the ingredient list, not tested, and the kitchen shares its surfaces, so please tell the restaurant about any allergy.';
 
 /**
- * Writes each item's name with its price.
+ * Joins words into a readable list: "a", "a and b", "a, b, and c".
  *
- * @param {object[]} items The items named.
- * @returns {string} For example "Bayou Goo Pie Slice is $4.95".
+ * @param {string[]} words The words to join.
+ * @param {string} [joiner] The word before the last one.
+ * @returns {string} The list as one phrase.
  */
-function priceSentence(items) {
-  return items.map((item) => `${item.name} is ${formatUSD(item.priceCents)}`).join(', and ');
+export function listOf(words, joiner = 'and') {
+  if (words.length <= 2) {
+    return words.join(` ${joiner} `);
+  }
+  return `${words.slice(0, -1).join(', ')}, ${joiner} ${words[words.length - 1]}`;
 }
 
 /**
- * Says how many are left.
+ * Whether part of a dish is up to the customer, so its ingredient list is incomplete.
  *
- * @param {object} item An item with live stock.
- * @returns {string} A sentence about availability.
+ * @param {object} item A menu item.
+ * @returns {boolean} True when something is left to choose.
  */
-function stockSentence(item) {
-  if (item.stock === 0) {
-    return `${item.name} is sold out right now.`;
-  }
-  if (item.stock <= LOW_STOCK_THRESHOLD) {
-    return `Only ${item.stock} of ${item.name} left right now, so order soon.`;
-  }
-  return `${item.name} is in stock right now.`;
+export function isOpenEnded(item) {
+  return OPEN_ENDED.test(item.description);
 }
 
 /**
- * Diet questions with a yes or no answer, and how each one is decided.
+ * Writes a dish's price, for each size it comes in.
  *
- * The allergy checks read the ingredient list, which can prove an allergen is there
- * but never that it is not, so they only ever give a straight no.
+ * @param {object} dish A dish from domain/dishFinder.js.
+ * @param {string} [name] What to call it, such as 'It' when it was just named.
+ * @returns {string} Such as 'Pecan Pie is $4.95 a slice and $17.95 whole'.
  */
-const DIET_CHECKS = [
-  {
-    words: ['gluten', 'wheat'],
-    label: 'gluten free',
-    reason: 'wheat',
-    isAllergy: true,
-    isSafe: (item) => !item.allergens.includes('wheat'),
-  },
-  {
-    words: ['nut', 'nuts', 'peanut', 'peanuts'],
-    label: 'nut free',
-    reason: 'nuts',
-    isAllergy: true,
-    isSafe: (item) => !item.allergens.some((id) => id === 'tree-nut' || id === 'peanut'),
-  },
-  {
-    words: ['dairy', 'lactose', 'milk'],
-    label: 'dairy free',
-    reason: 'dairy',
-    isAllergy: true,
-    isSafe: (item) => !item.allergens.includes('dairy'),
-  },
-  {
-    words: ['vegan'],
-    label: 'vegan',
-    reason: 'animal products',
-    isSafe: (item) => item.dietaryTags.includes('vegan'),
-  },
-  {
-    words: ['vegetarian'],
-    label: 'vegetarian',
-    reason: 'meat or fish',
-    isSafe: (item) => item.dietaryTags.includes('vegetarian'),
-  },
-  {
-    words: ['sugar'],
-    label: 'sugar free',
-    reason: 'sugar',
-    isSafe: (item) => item.dietaryTags.includes('sugar-free'),
-  },
-];
+function priceOf(dish, name = dish.name) {
+  if (dish.items.length === 1) {
+    return `${name === dish.name ? dish.items[0].name : name} is ${formatUSD(dish.items[0].priceCents)}`;
+  }
+  const sizes = dish.items.map((item) => {
+    const size = item.name.slice(dish.name.length).trim().toLowerCase();
+    return `${formatUSD(item.priceCents)} ${size === 'slice' ? 'a slice' : size}`;
+  });
+  return `${name} is ${listOf(sizes)}`;
+}
 
 /**
- * Says what an item is safe for and what it contains, opening with a straight yes or
- * no when the question asks about one diet in particular.
+ * Says where a dish is on the menu.
  *
- * @param {object} item An item.
- * @param {string} question Whatever the customer typed.
- * @param {object} allergenLabels Allergen id to a readable name.
- * @returns {string} A sentence or two about diet and allergens.
+ * @param {object} dish A dish.
+ * @param {object[]} sections The menu sections.
+ * @returns {string} Such as 'Food, under Crafted Burgers', or only the section when it is
+ *   spread over many categories.
  */
-function dietSentence(item, question, allergenLabels) {
-  const words = normalize(question).split(' ');
-  const check = DIET_CHECKS.find((candidate) =>
-    candidate.words.some((word) => words.includes(word))
-  );
-  const allergens = item.allergens.map((id) => (allergenLabels[id] ?? id).toLowerCase());
-  const allergenPart =
-    allergens.length > 0
-      ? `Going by its ingredients it contains ${allergens.join(', ')}.`
-      : 'Going by its ingredients it has none of the common allergens.';
-  if (check && !check.isSafe(item)) {
-    return `No, ${item.name} is not ${check.label}. It has ${check.reason} in it. ${allergenPart}`;
-  }
-  if (check?.isAllergy) {
-    return `${item.name} does not list ${check.reason} in its ingredients, but the kitchen shares its surfaces, so please tell the restaurant when you order.`;
-  }
-  if (check) {
-    return `Yes, ${item.name} is ${check.label}. ${allergenPart}`;
-  }
-  const tags = item.dietaryTags.map((tag) => tag.replace('-', ' '));
-  const tagPart = tags.length > 0 ? `It is ${tags.join(' and ')}.` : 'It has no dietary tags.';
-  return `${item.name}: ${tagPart} ${allergenPart}`;
+export function placeOf(dish, sections) {
+  const places = dish.items.map((item) => {
+    const section = sections.find((candidate) => candidate.id === item.sectionId);
+    const category = section?.categories.find((candidate) => candidate.id === item.categoryId);
+    return { section: section?.name ?? 'the menu', category: category?.name ?? 'its own name' };
+  });
+  const categories = [...new Set(places.map((place) => place.category))];
+  const names = [...new Set(places.map((place) => place.section))];
+  return categories.length > MAX_CATEGORIES || names.length > 1
+    ? listOf(names)
+    : `${names[0]}, under ${listOf(categories)}`;
 }
 
 /**
@@ -191,168 +98,285 @@ function asSentence(text) {
 }
 
 /**
- * Answers a question that names one or more items.
+ * Says so when a dish is sold out or nearly gone.
  *
- * @param {object[]} found The items named, with live stock.
- * @param {string} question Whatever the customer typed.
- * @param {object} context What the answer can read.
- * @param {object[]} context.sections The menu sections.
- * @param {object} context.allergenLabels Allergen id to a readable name.
- * @returns {{text: string, items: object[], links: object[]}} The answer.
+ * @param {object} dish A dish with live stock.
+ * @returns {string} A sentence starting with a space, or nothing when there is plenty.
  */
-function answerAboutItems(found, question, { sections, allergenLabels }) {
-  const aspect = questionAspect(question);
-  const first = found[0];
-  const section = sections.find((candidate) => candidate.id === first.sectionId);
-  const category = section?.categories.find((candidate) => candidate.id === first.categoryId);
-  const place = category ? `${section.name}, under ${category.name}` : 'the menu';
-  const others = found.slice(1).map((item) => item.name);
-  const alsoAs = others.length > 0 ? ` It also comes as ${others.join(' and ')}.` : '';
-  const sentences = {
-    where: `${first.name} is on the menu at all six restaurants. You will find it in ${place}.${alsoAs} ${stockSentence(first)}`,
-    price: `${priceSentence(found)}.`,
-    stock: found.map(stockSentence).join(' '),
-    diet: dietSentence(first, question, allergenLabels),
-    calories: `The menu does not list calories, so I cannot give a number for ${first.name}. Going by its ingredients: ${asSentence(first.description)}`,
-    contents: `${first.name}: ${asSentence(first.description)}`,
-    general: `${priceSentence(found)}. ${asSentence(first.description)} It is in ${place}.`,
+function stockWarning(dish) {
+  const notes = dish.items
+    .filter((item) => item.stock <= LOW_STOCK_THRESHOLD)
+    .map((item) =>
+      item.stock === 0
+        ? `${item.name} is sold out right now.`
+        : `Only ${item.stock} of ${item.name} left right now.`
+    );
+  return notes.length > 0 ? ` ${notes.join(' ')}` : '';
+}
+
+/**
+ * Answers whether a dish is available.
+ *
+ * @param {object} dish A dish with live stock.
+ * @returns {string} The answer, by size when the sizes differ.
+ */
+function stockAnswer(dish) {
+  const plenty = dish.items.filter((item) => item.stock > LOW_STOCK_THRESHOLD);
+  const name = plenty.length === dish.items.length ? dish.name : plenty[0]?.name;
+  const available = name ? `${name} is available right now.` : '';
+  return `${available}${stockWarning(dish)}`.trim();
+}
+
+/**
+ * Names the allergens in a dish.
+ *
+ * @param {object} dish A dish.
+ * @param {Object<string, string>} labels Allergen id to a readable name.
+ * @returns {string} A sentence.
+ */
+function allergensOf(dish, labels) {
+  const ids = [...new Set(dish.items.flatMap((item) => item.allergens))];
+  const names = ids.map((id) => (labels[id] ?? id).toLowerCase());
+  const choice = dish.items.some(isOpenEnded)
+    ? ' Part of it is your choice, which can add more.'
+    : '';
+  return names.length > 0
+    ? `Going by its ingredients it has ${listOf(names)}.${choice}`
+    : `Its ingredients show none of the common allergens.${choice}`;
+}
+
+/**
+ * Answers a diet or allergy question about one dish, opening with yes or no. An allergy
+ * never gets a flat "safe", because an ingredient list cannot prove that.
+ *
+ * @param {object} dish A dish.
+ * @param {object} request From domain/menuQuestions.js.
+ * @param {Object<string, string>} labels Allergen id to a readable name.
+ * @returns {string|null} The answer, or null when the question is not about diet.
+ */
+function dietAnswer(dish, request, labels) {
+  const asked = [
+    ...request.avoid.filter((entry) => entry.allergens.length > 0),
+    ...request.containing.map((form) => ({ word: form, form, allergens: [form] })),
+  ];
+  const parts = request.diets.map((tag) => {
+    const label = tag.replace('-', ' ');
+    const isFit = dish.items.every((item) => item.dietaryTags.includes(tag));
+    return isFit
+      ? `Yes, ${dish.name} is ${label}.`
+      : `No, ${dish.name} is not marked ${label} on this menu.`;
+  });
+  for (const { word, allergens } of asked) {
+    const ids = request.allergenIds?.[baseForm(word)] ?? allergens;
+    const found = ids.filter((id) => dish.items.some((item) => item.allergens.includes(id)));
+    const isAvoiding = request.avoid.some((entry) => entry.word === word);
+    const names = listOf(found.map((id) => (labels[id] ?? id).toLowerCase()));
+    if (found.length > 0) {
+      parts.push(
+        isAvoiding
+          ? `No, ${dish.name} is not ${baseForm(word)} free. It has ${names} in it.`
+          : `Yes, ${dish.name} has ${names} in it.`
+      );
+    } else {
+      const thing = baseForm(word) === 'gluten' ? 'wheat' : word;
+      parts.push(
+        `${dish.name} does not list ${thing} in its ingredients, but I cannot promise it is safe.`
+      );
+    }
+  }
+  if (parts.length === 0) {
+    return request.isAllergy ? `${dish.name}: ${allergensOf(dish, labels)} ${ALLERGY_NOTE}` : null;
+  }
+  const isAllergyQuestion = asked.length > 0 || request.isAllergy;
+  return `${parts.join(' ')} ${allergensOf(dish, labels)}${isAllergyQuestion ? ` ${ALLERGY_NOTE}` : ''}`;
+}
+
+/**
+ * Adds up several of one dish, or one each of several.
+ *
+ * @param {object[]} dishes Dishes with quantities. Each counts at its first size.
+ * @returns {string} The sum before and after tax.
+ */
+function totalOf(dishes) {
+  const lines = dishes.map(({ items, quantity }) => ({
+    text: `${quantity > 1 ? `${quantity} x ` : ''}${items[0].name} at ${formatUSD(items[0].priceCents)}`,
+    cents: items[0].priceCents * quantity,
+  }));
+  const sum = lines.reduce((total, line) => total + line.cents, 0);
+  const withTax = sum + Math.round((sum * SALES_TAX_BASIS_POINTS) / 10000);
+  return `${listOf(lines.map((line) => line.text))}${dishes.length > 1 || dishes[0].quantity > 1 ? ` comes to ${formatUSD(sum)}, or ${formatUSD(withTax)} with tax` : ''}.`;
+}
+
+/**
+ * Answers one question about one dish.
+ *
+ * @param {object} dish A dish with live stock.
+ * @param {object} request From domain/menuQuestions.js.
+ * @param {object} context What the answer reads.
+ * @returns {string} The answer.
+ */
+function describeDish(dish, request, { sections, allergenLabels }) {
+  const diet = dietAnswer(dish, request, allergenLabels);
+  if (diet) {
+    return `${diet}${stockWarning(dish)}`;
+  }
+  const description = asSentence(dish.items[0].description);
+  const place = placeOf(dish, sections);
+  const answers = {
+    price: () =>
+      `${dish.quantity > 1 ? totalOf([dish]) : `${priceOf(dish)}.`}${stockWarning(dish)}`,
+    where: () =>
+      `${dish.name} is on the menu at all six restaurants. You will find it in ${place}. ${priceOf(dish, 'It')}.${stockWarning(dish)}`,
+    stock: () => stockAnswer(dish),
+    contents: () => `${dish.name}: ${description} ${allergensOf(dish, allergenLabels)}`,
+    calories: () =>
+      `The menu does not list calories or nutrition, so I cannot give a number for ${dish.name}. Here is what is in it: ${description}`,
+    size: () =>
+      `The menu does not give a size for ${dish.name} beyond this: ${description} ${priceOf(dish, 'It')}.`,
+    add: () =>
+      `Press Add on ${dish.name} below and it goes in your cart. I cannot add it for you. ${dish.quantity > 1 ? totalOf([dish]) : `${priceOf(dish, 'It')}.`}${stockWarning(dish)}`,
+    general: () =>
+      `${dish.quantity > 1 ? totalOf([dish]) : `${priceOf(dish)}.`} ${description} It is in ${place}.${stockWarning(dish)}`,
   };
-  const links = [{ label: `Open ${first.name}`, path: `/item/${first.id}` }];
-  if (category) {
-    links.push({ label: `See ${category.name}`, path: `/menu/${category.id}` });
-  }
-  return { text: sentences[aspect] ?? sentences.general, items: found, links };
+  return answers[request.aspect]();
 }
 
 /**
- * Answers a question that names part of the menu, such as "do you have burgers".
+ * Compares two or more dishes, or adds them up when the question is about price.
  *
- * @param {{id: string, name: string, key: string}} mention From findCategoryMention.
- * @param {object[]} items Every item, with live stock.
- * @returns {{text: string, items: object[], links: object[]}} The answer.
+ * @param {object[]} dishes At least two dishes.
+ * @param {object} request From domain/menuQuestions.js.
+ * @param {object} context What the answer reads.
+ * @returns {string} The answer.
  */
-function answerAboutCategory(mention, items) {
-  const inCategory = items.filter((item) => item[mention.key] === mention.id);
-  const prices = inCategory.map((item) => item.priceCents);
-  const lowest = Math.min(...prices);
-  const highest = Math.max(...prices);
-  let range = '';
-  if (prices.length > 0) {
-    range =
-      lowest === highest
-        ? `, all ${formatUSD(lowest)}`
-        : ` from ${formatUSD(lowest)} to ${formatUSD(highest)}`;
-  }
-  const inStock = inCategory.filter((item) => item.stock > 0);
-  return {
-    text: `Yes. ${mention.name} has ${inCategory.length} items${range}, and ${inStock.length} of them are available right now. Here are a few.`,
-    items: inStock.slice(0, MAX_SHOWN),
-    links: [{ label: `See all of ${mention.name}`, path: `/menu/${mention.id}` }],
-  };
-}
-
-/**
- * The words of a question left once the question words are gone.
- *
- * @param {string} question Whatever the customer typed.
- * @returns {string[]} The words that might name food.
- */
-function foodWordsOf(question) {
-  return tokenize(question).filter((word) => !QUESTION_WORDS.has(word));
-}
-
-/**
- * Whether a topic the matcher chose really is what was asked. The restaurants topic
- * is chosen on the word where alone, so "where can i get a cinnamon roll" would list
- * the six restaurants. When the question has words that are not about places, it is
- * about food instead.
- *
- * @param {object|null} topic The topic the matcher chose, or null.
- * @param {string} question Whatever the customer typed.
- * @returns {boolean} True when the topic should answer.
- */
-function isTopicAsked(topic, question) {
-  if (!topic) {
-    return false;
-  }
-  if (topic.id !== 'locations') {
-    return true;
-  }
-  return foodWordsOf(question).every(
-    (word) => PLACE_WORDS.has(word) || topic.keywords.includes(word)
+function describeSeveral(dishes, request, context) {
+  const isComparing = /\b(compare|difference|better|vs|versus|or|cheaper|than|healthier)\b/.test(
+    request.text
   );
+  const isCounted = dishes.some((dish) => dish.quantity > 1);
+  if (!isComparing && (isCounted || ['price', 'add'].includes(request.aspect))) {
+    const how =
+      request.aspect === 'add' ? 'Press Add on each one below. I cannot add them for you. ' : '';
+    return `${how}${totalOf(dishes)}${dishes.map(stockWarning).join('')}`;
+  }
+  const isDietAsked = dishes.some((dish) => dietAnswer(dish, request, context.allergenLabels));
+  if (isDietAsked || !['general', 'price'].includes(request.aspect)) {
+    return dishes.map((dish) => describeDish(dish, request, context)).join(' ');
+  }
+  const parts = dishes.map(
+    (dish) => `${priceOf(dish)}. ${asSentence(dish.items[0].description)}${stockWarning(dish)}`
+  );
+  const [first, second] = dishes;
+  const gap = first.items[0].priceCents - second.items[0].priceCents;
+  if (dishes.length === 2 && isComparing) {
+    const cheaper = gap > 0 ? second : first;
+    parts.push(
+      gap === 0
+        ? 'They cost the same.'
+        : `${cheaper.items[0].name} is ${formatUSD(Math.abs(gap))} cheaper.`
+    );
+  }
+  return parts.join(' ');
 }
 
 /**
- * Searches the menu with the food words of a question the assistant could not place,
- * so "anything with strawberries" still finds something.
+ * Keeps only the size the question asks for, when the dish comes in it.
  *
- * @param {string} question Whatever the customer typed.
- * @param {object[]} items Every item, with live stock.
- * @param {Function} search The menu search, queryMenu from domain/search.js.
- * @returns {{text: string, items: object[], links: object[]}|null} An answer, or null
- *   when nothing on the menu matches.
+ * @param {object} dish A dish.
+ * @param {string|null} size 'slice', 'whole', or null for every size.
+ * @returns {object} The dish with that size only, or unchanged.
  */
-function searchAnswer(question, items, search) {
-  const foodWords = foodWordsOf(question);
-  if (foodWords.length === 0) {
-    return null;
-  }
-  const phrase = foodWords.join(' ');
-  const find = (query) =>
-    search(items, { query, sortId: 'relevance' }).filter((item) => item.stock > 0);
-  const links = [{ label: 'Search the menu', path: '/menu' }];
-  // The menu search keeps an item that has any of the words, so check each word too.
-  const perWord = foodWords.map((word) => new Set(find(word).map((item) => item.id)));
-  const together = find(phrase).filter((item) => perWord.every((ids) => ids.has(item.id)));
-  if (together.length > 0) {
-    return {
-      text: `These on the menu mention ${phrase}. The menu search finds the rest.`,
-      items: together.slice(0, MAX_SHOWN),
-      links,
-    };
-  }
-  // Nothing has every word, so rank items by how many of the words they have.
-  const ranked = items
-    .filter((item) => item.stock > 0)
-    .map((item) => ({ item, count: perWord.filter((ids) => ids.has(item.id)).length }))
-    .filter((entry) => entry.count > 0)
-    .sort((first, second) => second.count - first.count);
-  if (ranked.length === 0) {
-    return null;
-  }
-  return {
-    text: `Nothing on the menu is called ${phrase}. These come closest, going by their names and ingredients.`,
-    items: ranked.slice(0, MAX_SHOWN).map((entry) => entry.item),
-    links,
-  };
+function inSize(dish, size) {
+  const items = dish.items.filter((item) => size && item.name.toLowerCase().endsWith(size));
+  return items.length > 0 ? { ...dish, items } : dish;
 }
 
 /**
- * Answers a question from the menu when it is about the menu, trying a dish, then a
- * category named in full, then, only when no topic fits, a looser category match and
- * a menu search.
+ * Answers a question that names one or more dishes.
  *
- * @param {string} question Whatever the customer typed.
- * @param {object|null} topic The topic the matcher chose, or null when it was unsure.
- * @param {object} context What the answers read.
+ * @param {object[]} found Dishes from domain/dishFinder.js, each with a quantity.
+ * @param {object} request From domain/menuQuestions.js.
+ * @param {object} context What the answer reads.
  * @param {object[]} context.items Every item, with live stock.
  * @param {object[]} context.sections The menu sections.
- * @param {object} context.allergenLabels Allergen id to a readable name.
- * @param {Function} context.search The menu search, queryMenu from domain/search.js.
- * @returns {{text: string, items: object[], links: object[]}|null} An answer, or null
- *   to leave the question to the topic matcher.
+ * @param {Object<string, string>} context.allergenLabels Allergen id to a readable name.
+ * @returns {{text: string, items: object[], links: object[]}} The answer.
  */
-export function answerFromMenu(question, topic, context) {
-  const { items, sections, allergenLabels, search } = context;
-  const isTopicMatched = isTopicAsked(topic, question);
-  const found = findItemMentions(question, items);
-  if (found.length > 0) {
-    return answerAboutItems(found, question, { sections, allergenLabels });
+export function answerAboutDishes(found, request, context) {
+  const dishes = found.map((dish) => inSize(dish, request.size));
+  const text =
+    dishes.length === 1
+      ? describeDish(dishes[0], request, context)
+      : describeSeveral(dishes, request, context);
+  const items = dishes.flatMap((dish) => dish.items).slice(0, MAX_SHOWN);
+  const gone = items.filter((item) => item.stock === 0);
+  const isAllGone = gone.length === items.length;
+  const instead = isAllGone ? findSubstitutes(gone[0], context.items) : [];
+  const offer = instead.length > 0 ? ' These are close to it and available.' : '';
+  const first = isAllGone && instead.length > 0 ? instead[0] : items[0];
+  const category = context.sections
+    .flatMap((section) => section.categories)
+    .find((candidate) => candidate.id === first.categoryId);
+  return {
+    text: `${text}${offer}`,
+    items: instead.length > 0 ? instead : items,
+    links: [
+      { label: `Open ${items[0].name}`, path: `/item/${items[0].id}` },
+      ...(category ? [{ label: `See ${category.name}`, path: `/menu/${category.id}` }] : []),
+    ],
+  };
+}
+
+/**
+ * Answers whether a dish has an ingredient in it: "is there pork in the beans".
+ *
+ * @param {object} dish A dish.
+ * @param {string[]} wanted The ingredient's words.
+ * @param {object} context What answerAboutDishes takes.
+ * @returns {{text: string, items: object[], links: object[]}} The answer.
+ */
+export function answerAboutIngredient(dish, wanted, context) {
+  const item = dish.items[0];
+  const inside = new Set(wordsOf(`${item.name} ${item.description}`).map(baseForm));
+  // Bacon and ham are pork, though the menu never says so.
+  const kind = wanted.length === 1 ? context.ingredientKinds[baseForm(wanted[0])] : undefined;
+  const listed = (kind?.words ?? []).filter((word) => inside.has(word));
+  const isIn = kind ? listed.length > 0 : wanted.every((word) => inside.has(baseForm(word)));
+  const phrase = listed.length > 0 ? listOf(listed) : wanted.join(' ');
+  const isUnclear = !isIn && (kind?.maybe ?? []).some((word) => inside.has(word));
+  const doubt = isUnclear ? ' The menu does not say enough to be sure, so ask the restaurant.' : '';
+  const verdict = isIn
+    ? `Yes, ${dish.name} has ${phrase}.`
+    : `${dish.name} does not list ${phrase}.${doubt}`;
+  return {
+    text: `${verdict} Here is what the menu says: ${asSentence(item.description)}`,
+    items: dish.items.slice(0, MAX_SHOWN),
+    links: [{ label: `Open ${item.name}`, path: `/item/${item.id}` }],
+  };
+}
+
+/**
+ * Finds the menu items a piece of writing names in full, for showing tiles under an
+ * answer the AI wrote. Longer names win, so Bacon Cheeseburger is not also Cheeseburger.
+ *
+ * @param {string} text The answer.
+ * @param {object[]} items Every item, with live stock.
+ * @returns {object[]} The items named, in the order they appear.
+ */
+export function itemsNamedIn(text, items) {
+  const names = items.flatMap((item) => [
+    { item, words: wordsOf(item.name).join(' ') },
+    { item, words: wordsOf(dishName(item.name)).join(' ') },
+  ]);
+  let rest = ` ${wordsOf(text).join(' ')} `;
+  const found = [];
+  for (const { item, words } of names.sort((a, b) => b.words.length - a.words.length)) {
+    const at = rest.indexOf(` ${words} `);
+    // One word names, such as Coffee and Milk, turn up in ordinary sentences too often.
+    if (at >= 0 && (words.includes(' ') || words.length > 'espresso'.length)) {
+      found.push({ item, at });
+      rest = rest.replaceAll(` ${words} `, ` ${'#'.repeat(words.length)} `);
+    }
   }
-  const mention = findCategoryMention(question, sections);
-  if (mention && (mention.isExact || !isTopicMatched)) {
-    return answerAboutCategory(mention, items);
-  }
-  return isTopicMatched ? null : searchAnswer(question, items, search);
+  return found.sort((a, b) => a.at - b.at).map((entry) => entry.item);
 }

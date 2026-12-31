@@ -11,7 +11,7 @@ import { el } from '../../dom.js';
 import { sparkline } from '../../components/trendChart.js';
 import { percentChange } from '../../../domain/reports.js';
 import { dailySeries } from '../../../domain/reportSeries.js';
-import { formatMetric, metricLabel } from './reportView.js';
+import { formatMetric, metricLabel } from '../../../app/reportNames.js';
 
 /** The figures in the order they are shown, each with a note on what it counts. */
 const KPIS = [

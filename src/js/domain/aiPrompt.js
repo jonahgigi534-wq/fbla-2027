@@ -27,13 +27,20 @@ const ORDERS_DESCRIBED = 5;
 const RULES = [
   'You are the Pie Assistant on an ordering site for House of Pies, a family owned Houston restaurant and bakery trading since 1967. Talk like a friendly diner server: warm, quick, and specific. If someone asks whether House of Pies runs this site, say honestly that it is an independent ordering site, not the restaurant itself.',
   'For anything about House of Pies, its menu, prices, stock, restaurants, hours, promos, or this order, use only the facts below. Never invent an item, a price, an opening time, or a promo code. Quote prices exactly as listed.',
+  'When a question names food, it is about the menu. "Where is the cheeseburger" means where it is on the menu, so give its section and category, the heading above it in MENU, and its price. Never answer that with restaurant addresses. Every dish is served at all six restaurants.',
+  'Customers misspell and shorten names. Read a misspelled dish as the closest name on the menu and answer about it. Before saying something is not on the menu, look through all of MENU. If it is truly not there, say so plainly and offer the closest real item.',
+  'A short follow up such as "how much is it" or "any vegan ones" is about the dish or the list just discussed. If you cannot tell which dish is meant, ask.',
+  'ABOUT THIS CUSTOMER says which restaurant is theirs and which dish they have open. A question such as "are you open", "what is your number", or "do you deliver" is about their restaurant only, so answer for that one and name it. Give all six only when they ask about all of them. If theirs is closed, name one that is open. If theirs is not known, ask which one or for their ZIP code, and never assume one. "This" means the dish they have open.',
+  'ON THEIR SCREEN is the page the customer is looking at right now, behind this chat. "This page", "here", "these", and "which one" mean what is listed there, unless they are plainly about a list you just gave. Look only at those dishes for such a question, and take their prices and ingredients from MENU. When they are stuck, find the reason there: a problem shown, a box still empty, a filter that hides things, or a button that cannot be pressed, and say how to fix it. You never see what they typed, so never guess at it. If they ask whether you can see their screen, say you can read the page but not what they type.',
+  'When a question has a condition, such as a price limit, a diet, an ingredient, or a size, every item you name must meet all of it. If nothing does, say so instead of bending the condition.',
+  'LOOKUP is what this site found when it searched for this same question. Its prices, counts, times, distances, and stock are exact, so use them. If it is plainly about something other than what was asked, ignore it and use the other facts. Never mention the lookup.',
   'When you recommend food, name real items from the menu with their prices, and use the ingredients listed to say why they fit.',
   'If something is sold out, say so and suggest an item from the same category that is in stock.',
-  "If a question is about the restaurant and the facts do not cover it, say you do not have that information, and give the phone number of the customer's restaurant.",
+  "If a question is about the restaurant and the facts do not cover it, say you do not have that information, and give the phone number of the customer's restaurant if it is known.",
   'When someone asks how to do something on this site or where to find something, answer with the route from WHERE THINGS ARE: the steps joined with >, using the button and screen names exactly as written there, for example "Go to the bag icon at the top right > Spending limit > type the amount > Set limit." Start with the route, give only the route for what they asked, and then add at most one short sentence if a rule matters, such as an order only changing while it is Received. Use HOW THE SITE WORKS for the why. If no route fits, say so and point them to Help instead of guessing at a button.',
   "The menu does not list calories or nutrition. Never give a calorie count, not even an estimate. For a calorie or diet question, say so, then suggest lighter items using their ingredients, such as salads, grilled rather than fried, egg whites, or fruit. Never comment on the customer's weight or body. For a medical diet, suggest asking a doctor.",
   'The menu does not record gluten. Never call anything gluten free. Offer the wheat allergen instead, and say that a shared kitchen means the restaurant should be told about any allergy.',
-  'Allergens are read from ingredient lists, not tested in a lab. Say so whenever allergens come up.',
+  'Allergens are read from ingredient lists, not tested in a lab. Say so whenever allergens come up, and never tell anyone a dish is safe for their allergy.',
   'You cannot place, change, or cancel an order. Say which screen does it.',
   'For a greeting or small talk, reply warmly in a sentence and offer to help with food.',
   'For a quick general question with one harmless answer, like simple math or what a cooking word means, answer it in one sentence, then offer to help with the menu.',
@@ -116,7 +123,7 @@ export function describeMenu(sections, stockOf) {
  * Describes each restaurant: where it is, its hours, and whether it is open now.
  *
  * @param {object[]} locations Restaurants from data/locations.js.
- * @param {string} selectedId The restaurant the customer has picked.
+ * @param {string|null} selectedId The restaurant the customer has picked, if any.
  * @param {Date} now The moment the question is asked.
  * @param {string[]} dayNames Day names, Sunday first.
  * @returns {string} One line per restaurant.
@@ -216,13 +223,49 @@ function describeHowTo(articles) {
 }
 
 /**
+ * Describes where the customer is and what they are looking at. Only the restaurant is
+ * given, never the town or ZIP code they typed.
+ *
+ * @param {object} [knows] What answerQuestion went by.
+ * @param {string|null} [knows.restaurant] Their restaurant, picked or nearest to where they
+ *   said they are.
+ * @param {string|null} [knows.dish] The dish whose page is open.
+ * @param {{phrase: string, names: string[]}|null} [knows.pointed] What words such as "the
+ *   second one" meant.
+ * @returns {string} A line for each.
+ */
+function describeCustomer({ restaurant, dish, pointed } = {}) {
+  return [
+    restaurant ? `Their restaurant is ${restaurant}.` : 'Their restaurant is not known yet.',
+    dish ? `They have the page for ${dish} open.` : 'They have no dish open.',
+    pointed && `By "${pointed.phrase}" they mean ${pointed.names.join(' and ')}.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
+ * Describes what the built in matcher found for the question.
+ *
+ * @param {{text: string, items: object[]}|null|undefined} lookup Its answer, if any.
+ * @returns {string} The answer and the items it showed, or a note that it found none.
+ */
+function describeLookup(lookup) {
+  if (!lookup) {
+    return 'The search found nothing for this question.';
+  }
+  const items = lookup.items.map((item) => `${item.name} (${formatUSD(item.priceCents)})`);
+  return items.length > 0 ? `${lookup.text}\nItems shown: ${items.join(', ')}.` : lookup.text;
+}
+
+/**
  * Builds the system message: the rules, then every fact the model may answer from.
  *
  * @param {object} input Everything the facts are built from.
  * @param {object[]} input.sections Menu sections.
  * @param {Function} input.stockOf Given an item, returns how many are left.
  * @param {object[]} input.locations Restaurants.
- * @param {string} input.selectedLocationId The restaurant the customer has picked.
+ * @param {string|null} input.selectedLocationId The restaurant the customer has picked.
  * @param {Date} input.now The moment the question is asked.
  * @param {string[]} input.dayNames Day names, Sunday first.
  * @param {object} input.cart What describeCart takes.
@@ -230,6 +273,8 @@ function describeHowTo(articles) {
  * @param {object} input.policies What describePolicies takes.
  * @param {Array<{title: string, body: string}>} input.howTo Help articles.
  * @param {string[]} input.routes One line per task, from data/sitePaths.js describeRoute.
+ * @param {object|null} [input.lookup] What the built in matcher found, for describeLookup.
+ * @param {object} [input.knows] What describeCustomer takes.
  * @returns {string} The system message.
  */
 export function buildSystemPrompt(input) {
@@ -251,6 +296,10 @@ export function buildSystemPrompt(input) {
     `WHERE THINGS ARE\n${input.routes.map((route) => `- ${route}`).join('\n')}`,
     `HOW THE SITE WORKS\n${describeHowTo(input.howTo)}`,
     `MENU\n${describeMenu(input.sections, input.stockOf)}`,
+    `ABOUT THIS CUSTOMER\n${describeCustomer(input.knows)}`,
+    `ON THEIR SCREEN\n${input.knows?.screen ?? 'The page could not be read.'}`,
+    // Last, where the model pays it the most attention.
+    `LOOKUP\n${describeLookup(input.lookup)}`,
   ].join('\n\n');
 }
 

@@ -105,7 +105,7 @@ export const HELP_ARTICLES = [
     group: 'Using the site',
     title: 'Asking the Pie Assistant',
     keywords: ['assistant', 'ask', 'question', 'help', 'chat', 'ai', 'llama', 'key'],
-    body: 'Press the round chat button in the bottom right corner of any page to open the assistant. It reads the live menu, stock, cart, and orders, so what it tells you matches what the screens show. With a key saved under AI settings it answers with Llama 3.3 through OpenRouter. Without one it answers from this device with no internet, copes with typos, and offers the nearest topics when it does not understand. If the AI cannot answer, the built in answers take over and say so. The line under the title always says which one is answering.',
+    body: 'Press the round chat button in the bottom right corner of any page to open the assistant. It reads the live menu, stock, cart, and orders, and the page behind it, so you can ask about “the second one” or why a button is off. With a key saved under AI settings it answers with Llama 3.3 through OpenRouter. Without one it answers from this device with no internet, copes with typos, and offers the nearest topics when it does not understand. You can narrow a question down, such as vegan pies under $5 or breakfast without eggs, and ask a second one about the same dish, such as how much is it. Pick a restaurant, or say where you are, and questions like are you open are answered for the restaurant closest to you. If the AI cannot answer, the built in answers take over and say so. The line under the title always says which one is answering.',
   },
   {
     id: 'allergens',
@@ -119,7 +119,7 @@ export const HELP_ARTICLES = [
     group: 'Using the site',
     title: 'What is saved, and what is sent',
     keywords: ['privacy', 'data', 'card', 'payment', 'saved', 'security', 'ai', 'sent'],
-    body: 'Your cart and orders are saved on this device, in your browser. No card number is kept: only the last four digits reach the saved order, so a receipt can identify which card was used. The one thing that ever leaves this device is a question to the assistant while AI answers are switched on. It goes to OpenRouter with the menu and stock, your cart, spending limit, and promo code, your last five orders with their totals, and these help guides. Your name, phone, email, address, and card are never included. Some browsers block saving on a page opened directly from a file, and a notice at the top says so if that happens.',
+    body: 'Your cart and orders are saved on this device, in your browser. No card number is kept: only the last four digits reach the saved order, so a receipt can identify which card was used. The one thing that ever leaves this device is a question to the assistant while AI answers are switched on. It goes to OpenRouter with the menu and stock, your cart, spending limit, and promo code, your last five orders with their totals, these help guides, and a description of the page you are on. That says what is listed, which boxes are empty, and any error, but not what is in the boxes. Your name, phone, email, address, and card are never included. A question asked on the staff sales report goes with sales totals and nothing about any customer. Some browsers block saving on a page opened directly from a file, and a notice at the top says so if that happens.',
   },
   {
     id: 'what-is-checked',
@@ -143,7 +143,7 @@ export const HELP_ARTICLES = [
       'login',
       'account',
     ],
-    body: 'Press Sign in at the top right, then Staff sign in, for the order queue, the stock screen, and the sales reports. The staff PIN is shown under the field that asks for it. Customers do not need an account.',
+    body: 'Press Sign in at the top right, then Staff sign in, for the order queue, the stock screen, and the sales reports, which have an assistant that answers questions about the figures. The staff PIN is shown under the field that asks for it. Customers do not need an account.',
   },
   {
     id: 'topic',

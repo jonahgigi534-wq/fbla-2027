@@ -152,7 +152,7 @@ export const SITE_PATHS = [
   {
     task: 'Print a receipt',
     phrases: ['print a receipt', 'print my receipt'],
-    keywords: ['receipt', 'print', 'invoice'],
+    keywords: ['receipt', 'receipts', 'print', 'invoice'],
     steps: [...AN_ORDER, { ui: 'Print receipt' }],
   },
   {
@@ -210,6 +210,7 @@ export const SITE_PATHS = [
       { ui: 'Reports' },
       'pick 7, 30, or 90 days, or set From and To',
       'choose a Restaurant and Order type',
+      'or type a question under Ask about this report',
     ],
   },
   {

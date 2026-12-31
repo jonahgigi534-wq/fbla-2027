@@ -10,7 +10,8 @@ import { el, render } from '../../dom.js';
 import { showToast } from '../../components/toast.js';
 import { toCsv } from '../../../domain/csv.js';
 import { countOf } from '../../../domain/words.js';
-import { groupLabel, isMoneyMetric, labelForKey, metricLabel, view } from './reportView.js';
+import { groupLabel, isMoneyMetric, metricLabel } from '../../../app/reportNames.js';
+import { labelForKey, view } from './reportView.js';
 
 /**
  * Writes cents as dollars with two places, which every spreadsheet reads as a number.

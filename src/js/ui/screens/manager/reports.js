@@ -1,9 +1,9 @@
 /**
  * Sales reports.
  *
- * Read top to bottom it answers three questions: how did the period go (the headline
- * figures), how did it move day to day (the trend), and what made it up (the
- * breakdown).
+ * Read top to bottom it answers how the period went (the headline figures), how it moved
+ * day to day (the trend), when and how people ordered (the two small charts), and what
+ * made it up (the breakdown). The assistant beside the charts answers the rest.
  *
  * Everything on the page is worked out from the same filtered orders, so no two parts
  * of it can disagree. Every control redraws the whole report.
@@ -19,20 +19,19 @@ import { checkDateRange } from '../../../domain/orderRules.js';
 import { daysAgo, daysInRange } from '../../../domain/localDates.js';
 import { countOf } from '../../../domain/words.js';
 import { controls, markActivePreset } from './reportControls.js';
+import { createReportAsk } from './reportAsk.js';
 import { exportCsv } from './reportExport.js';
 import { kpiStrip } from './reportKpis.js';
+import { busiestCard, orderTypeCard } from './reportPatterns.js';
 import { breakdownCard, orderedRows } from './reportTable.js';
 import {
-  filterSummary,
   formatDay,
   formatMetric,
   formatMetricShort,
   formatRange,
   metricLabel,
-  reportOptions,
-  setMetric,
-  view,
-} from './reportView.js';
+} from '../../../app/reportNames.js';
+import { filterSummary, reportOptions, setMetric, showSettings, view } from './reportView.js';
 
 /** The route this screen lives at. */
 const PATH = '/manager/reports';
@@ -168,10 +167,13 @@ function trendCard(orders, options) {
  *
  * @param {object} state The app state.
  * @param {object} comparison What compareWithPreviousPeriod returned.
- * @param {Function} redraw Redraws the report.
+ * @param {object} parts What the sections need from the screen.
+ * @param {Function} parts.redraw Redraws the report.
+ * @param {Function} parts.redrawAll Redraws the controls too, after a filter changes.
+ * @param {HTMLElement} parts.askNode The assistant's card, kept between redraws.
  * @returns {HTMLElement[]} The sections, in reading order.
  */
-function reportBody(state, comparison, redraw) {
+function reportBody(state, comparison, { redraw, redrawAll, askNode }) {
   const options = reportOptions();
   return [
     kpiStrip({
@@ -185,7 +187,12 @@ function reportBody(state, comparison, redraw) {
         redraw();
       },
     }),
-    trendCard(state.orders, options),
+    el('div', { class: 'report-grid' }, [
+      trendCard(state.orders, options),
+      askNode,
+      busiestCard(state.orders, options, redraw),
+      orderTypeCard(state.orders, options, redrawAll),
+    ]),
     breakdownCard(comparison, redraw),
   ];
 }
@@ -202,6 +209,10 @@ export function renderManagerReports(container) {
     // date box being typed in is never replaced under the cursor.
     const bandHost = el('div', {});
     const bodyHost = el('div', { class: 'report' });
+    const ask = createReportAsk((options) => {
+      showSettings(options);
+      draw();
+    });
 
     /**
      * Rebuilds the heading and the figures for whatever the controls say.
@@ -217,12 +228,17 @@ export function renderManagerReports(container) {
           ? compareWithPreviousPeriod(state.orders, reportOptions())
           : null;
         const body = comparison
-          ? reportBody(state, comparison, drawReport)
+          ? reportBody(state, comparison, {
+              redraw: drawReport,
+              redrawAll: draw,
+              askNode: ask.node,
+            })
           : [el('div', { class: 'banner banner--danger', role: 'alert' }, rangeCheck.message)];
 
         render(bandHost, [headerBand(comparison, csvFallback)]);
         render(bodyHost, [...body, csvFallback]);
         markActivePreset(container);
+        ask.refresh();
       });
     }
 

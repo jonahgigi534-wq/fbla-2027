@@ -49,7 +49,8 @@ function gatherFacts(now) {
     sections: SECTIONS,
     stockOf: (item) => stockFor(item, state.stockOverrides),
     locations: LOCATIONS,
-    selectedLocationId: state.locationId,
+    // Kirby is only where the site starts, not a choice, until the customer picks.
+    selectedLocationId: state.hasChosenLocation ? state.locationId : null,
     now,
     dayNames: DAY_NAMES,
     cart: {
@@ -73,28 +74,44 @@ function gatherFacts(now) {
 }
 
 /**
- * Asks the model a question about the live program and remembers the exchange.
+ * Adds a question and its answer to what the model is reminded of.
  *
- * Only answers the model gave are remembered, so its history never includes turns the
- * built in assistant answered.
+ * Also used when the built in matcher had to answer, so "how much is it" still makes
+ * sense to the model once it is back.
  *
  * @param {string} question What the customer asked.
- * @returns {Promise<string>} The model's answer, with stray formatting removed.
- * @throws {AiError} From app/aiClient.js, whenever the model could not answer.
+ * @param {string} answer What they were told.
+ * @returns {void}
  */
-export async function answerWithAi(question) {
-  const messages = buildMessages({
-    systemPrompt: buildSystemPrompt(gatherFacts(new Date())),
-    history,
-    question,
-  });
-  const answer = cleanAnswer(await askModel({ apiKey: getApiKey(), messages }));
+export function rememberTurn(question, answer) {
   history = [
     ...history,
     { role: 'user', content: question },
     { role: 'assistant', content: answer },
   ].slice(-MAX_HISTORY_TURNS * 2);
-  return answer;
+}
+
+/**
+ * Asks the model a question about the live program and remembers the exchange.
+ *
+ * @param {string} question What the customer asked.
+ * @param {object} found What the built in matcher found for the same question.
+ * @param {{text: string, items: object[]}|null} found.answer Its answer, which the model
+ *   checks its facts against.
+ * @param {object} found.knows The customer's restaurant, the dish and the page on their
+ *   screen, and what they pointed at.
+ * @returns {Promise<string>} The model's answer, with stray formatting removed.
+ * @throws {AiError} From app/aiClient.js, whenever the model could not answer.
+ */
+export async function answerWithAi(question, { answer: lookup, knows }) {
+  const messages = buildMessages({
+    systemPrompt: buildSystemPrompt({ ...gatherFacts(new Date()), lookup, knows }),
+    history,
+    question,
+  });
+  const text = cleanAnswer(await askModel({ apiKey: getApiKey(), messages }));
+  rememberTurn(question, text);
+  return text;
 }
 
 /**

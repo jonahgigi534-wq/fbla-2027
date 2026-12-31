@@ -96,6 +96,23 @@ export const PLACES = [
   { name: 'Seabrook', lon: -95.03, lat: 29.56, tier: 'suburb' },
   { name: 'Texas City', lon: -94.9, lat: 29.38, tier: 'suburb' },
   { name: 'La Porte', lon: -95.02, lat: 29.67, tier: 'suburb' },
+
+  // Parts of the Houston area people name as where they are. Searched for, never labeled.
+  { name: 'Downtown', lon: -95.37, lat: 29.76, tier: null },
+  { name: 'Midtown', lon: -95.38, lat: 29.74, tier: null },
+  { name: 'Montrose', lon: -95.39, lat: 29.74, tier: null },
+  { name: 'The Heights', lon: -95.4, lat: 29.8, tier: null },
+  { name: 'River Oaks', lon: -95.43, lat: 29.75, tier: null },
+  { name: 'The Galleria', lon: -95.46, lat: 29.74, tier: null },
+  { name: 'Medical Center', lon: -95.4, lat: 29.71, tier: null },
+  { name: 'Alief', lon: -95.6, lat: 29.71, tier: null },
+  { name: 'Energy Corridor', lon: -95.63, lat: 29.78, tier: null },
+  { name: 'Cinco Ranch', lon: -95.76, lat: 29.74, tier: null },
+  { name: 'Cy Fair', lon: -95.62, lat: 29.92, tier: null },
+  { name: 'Fairfield', lon: -95.74, lat: 29.99, tier: null },
+  { name: 'Bridgeland', lon: -95.74, lat: 29.95, tier: null },
+  { name: 'Klein', lon: -95.53, lat: 30.03, tier: null },
+  { name: 'Atascocita', lon: -95.18, lat: 29.99, tier: null },
 ];
 
 /**

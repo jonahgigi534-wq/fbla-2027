@@ -1,21 +1,25 @@
 /**
- * What goes inside an assistant message: the built in matcher's answers, the buttons
- * under an AI answer, and the rows of suggested questions.
+ * What goes inside an assistant message: the built in matcher's answers, the dishes and
+ * buttons under an AI answer, and the rows of suggested questions.
  */
 
 import { el } from '../dom.js';
+import { readScreen } from '../screenReader.js';
 import { itemCard } from './itemCard.js';
-import { findAnswer } from '../../domain/assistant.js';
-import { answerFromMenu } from '../../domain/menuAnswers.js';
-import { queryMenu } from '../../domain/search.js';
-import { INTENTS } from '../../data/assistantKnowledge.js';
+import { dishName } from '../../domain/assistant.js';
+import { MAX_SHOWN, itemsNamedIn } from '../../domain/menuAnswers.js';
+import { answerQuestion } from '../../app/assistantAnswers.js';
+import { NEW_CONVERSATION, rememberDishes, rememberList } from '../../app/assistantMemory.js';
+import { currentPath, matchPath } from '../../app/router.js';
 import { getState } from '../../app/store.js';
-import { ALL_ITEMS, SECTIONS } from '../../data/menu.js';
-import { ALLERGEN_LABELS } from '../../data/dietaryRules.js';
+import { ALL_ITEMS } from '../../data/menu.js';
 import { findLocation } from '../../data/locations.js';
 import { stockFor, withLiveStock } from '../../domain/inventory.js';
 import { calculateOrderTotals } from '../../domain/pricing.js';
 import { findPromo } from '../../data/promos.js';
+
+/** The dish or list being talked about, so "is it vegan" makes sense. */
+let conversation = NEW_CONVERSATION;
 
 /**
  * Assembles everything the matcher's answer functions read.
@@ -37,6 +41,8 @@ function buildContext() {
     stockFor,
     budgetCapCents: state.budgetCapCents,
     location: findLocation(state.locationId),
+    viewedItemId: matchPath(currentPath())?.params.itemId ?? null,
+    screen: readScreen(),
     now: new Date(),
   };
 }
@@ -91,42 +97,56 @@ function linkButtons(links, onGo) {
 }
 
 /**
- * Answers a question about the menu, or about one of the assistant's topics.
+ * Builds the tiles for the dishes an answer is about.
+ *
+ * @param {object[]} items Items with live stock.
+ * @param {Function} onGo Called with a path when a tile is chosen.
+ * @returns {HTMLElement|null} The tiles, or null when there are none.
+ */
+function itemTiles(items, onGo) {
+  if (items.length === 0) {
+    return null;
+  }
+  return el(
+    'div',
+    { class: 'chat__items' },
+    items.map((item) => itemCard(item, (chosen) => onGo(`/item/${chosen.id}`)))
+  );
+}
+
+/**
+ * Finds the matcher's answer to a question, and remembers what it was about.
  *
  * @param {string} question The question, already trimmed.
- * @returns {{answer: object|null, suggestions: object[]}} The answer, or null when
- *   neither fits, and topics to offer next.
+ * @returns {{answer: object|null, suggestions: object[], knows: object}} The answer, or
+ *   null when nothing fits, topics to offer next, and what it went by.
  */
-function answerQuestion(question) {
-  const result = findAnswer(INTENTS, question);
-  const context = buildContext();
-  const fromMenu = answerFromMenu(question, result.matched ? result.intent : null, {
-    items: context.items,
-    sections: SECTIONS,
-    allergenLabels: ALLERGEN_LABELS,
-    search: queryMenu,
-  });
-  if (fromMenu) {
-    return { answer: fromMenu, suggestions: result.matched ? [] : result.suggestions };
-  }
-  return {
-    answer: result.matched ? result.intent.answer({ ...context, question }) : null,
-    suggestions: result.suggestions,
-  };
+export function lookUp(question) {
+  const result = answerQuestion(question, buildContext(), conversation);
+  conversation = result.conversation;
+  return result;
+}
+
+/**
+ * Forgets what was being talked about.
+ *
+ * @returns {void}
+ */
+export function forgetDishes() {
+  conversation = NEW_CONVERSATION;
 }
 
 /**
  * Builds the built in matcher's answer, with a note first when it is standing in.
  *
- * @param {string} question The question, already trimmed.
+ * @param {object} found What lookUp gave.
  * @param {object} options How the message behaves.
  * @param {string|null} [options.note] Why the model did not answer, if it was asked.
  * @param {Function} options.onAsk Called with a follow up question when one is tapped.
  * @param {Function} options.onGo Called with a path when the customer chooses a screen.
  * @returns {Array<Node|null>} The message contents.
  */
-export function matcherReply(question, { note = null, onAsk, onGo }) {
-  const { answer, suggestions } = answerQuestion(question);
+export function matcherReply({ answer, suggestions }, { note = null, onAsk, onGo }) {
   const noteLine = note ? el('p', { class: 'chat__followup', text: note }) : null;
 
   if (!answer) {
@@ -142,13 +162,7 @@ export function matcherReply(question, { note = null, onAsk, onGo }) {
   return [
     noteLine,
     el('p', { text: answer.text }),
-    answer.items.length > 0
-      ? el(
-          'div',
-          { class: 'chat__items' },
-          answer.items.map((item) => itemCard(item, (chosen) => onGo(`/item/${chosen.id}`)))
-        )
-      : null,
+    itemTiles(answer.items, onGo),
     linkButtons(answer.links, onGo),
     suggestions.length > 0
       ? el('div', {}, [
@@ -160,17 +174,26 @@ export function matcherReply(question, { note = null, onAsk, onGo }) {
 }
 
 /**
- * Builds an AI answer, with buttons to the screens it relates to.
+ * Builds an AI answer, with a tile for each dish it names and buttons to the screens it
+ * relates to.
  *
- * The model writes the text, and the buttons under it come from the matcher. The text
- * is set as text, never HTML.
+ * The model writes the text. The tiles are looked up on the menu, so the price and the
+ * stock on them are always right. The text is set as text, never HTML.
  *
- * @param {string} question The question, already trimmed.
+ * @param {object} found What lookUp gave for the question.
  * @param {string} text The model's answer.
  * @param {Function} onGo Called with a path when the customer chooses a screen.
  * @returns {Array<Node|null>} The message contents.
  */
-export function aiReply(question, text, onGo) {
-  const { answer } = answerQuestion(question);
-  return [el('p', { text }), linkButtons(answer ? answer.links : [], onGo)];
+export function aiReply(found, text, onGo) {
+  const items = itemsNamedIn(text, buildContext().items).slice(0, MAX_SHOWN);
+  if (items.length > 0) {
+    const names = [...new Set(items.map((item) => dishName(item.name)))];
+    conversation = rememberList(rememberDishes(conversation, names), items);
+  }
+  return [
+    el('p', { text }),
+    itemTiles(items, onGo),
+    linkButtons(found.answer ? found.answer.links : [], onGo),
+  ];
 }

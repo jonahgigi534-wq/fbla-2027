@@ -22,14 +22,16 @@ export function toWords(text) {
  * Finds which allergens an item's words imply.
  *
  * @param {string[]} words Output of toWords for the item's name plus description.
- * @param {Object<string, string[]>} allergenKeywords Allergen name to trigger words.
+ * @param {Object<string, string[]>} allergenKeywords Allergen name to trigger words. A
+ *   trigger can be a phrase, such as "corn dogs", whose words must be side by side.
  * @returns {string[]} Allergen names, sorted so two items with the same allergens
  *   always produce the same list.
  */
 export function detectAllergens(words, allergenKeywords) {
+  const text = ` ${words.join(' ')} `;
   const found = [];
   for (const [allergen, triggers] of Object.entries(allergenKeywords)) {
-    const isPresent = triggers.some((trigger) => words.includes(trigger));
+    const isPresent = triggers.some((trigger) => text.includes(` ${trigger} `));
     if (isPresent) {
       found.push(allergen);
     }

@@ -96,7 +96,7 @@ export const INTENTS = [
     id: 'cheap',
     label: 'Anything under $10?',
     isSuggested: true,
-    phrases: ['under 10', 'under $10', 'cheapest', 'on a budget', 'less than'],
+    phrases: ['under 10', 'under $10', 'cheapest', 'on a budget', 'im broke', 'less than'],
     keywords: ['cheap', 'cheapest', 'budget', 'affordable', 'inexpensive', 'under', 'price'],
     answer: ({ items }) => {
       const affordable = items
@@ -115,7 +115,19 @@ export const INTENTS = [
     id: 'popular',
     label: 'What do you recommend?',
     isSuggested: true,
-    phrases: ['what is good', 'whats good', 'best seller', 'most popular', 'what should i get'],
+    phrases: [
+      'what is good',
+      'whats good',
+      'best seller',
+      'most popular',
+      'comfort food',
+      'something filling',
+      'what should i',
+      'im hungry',
+      'i am hungry',
+      'surprise me',
+      'something good',
+    ],
     keywords: ['recommend', 'popular', 'favorite', 'best', 'famous', 'known', 'signature'],
     answer: ({ items }) =>
       reply(
@@ -149,8 +161,8 @@ export const INTENTS = [
     id: 'hours',
     label: 'When are you open?',
     isSuggested: true,
-    phrases: ['what time', 'open now', 'still open', 'close today', 'opening hours'],
-    keywords: ['hours', 'open', 'close', 'closing', 'opening', 'late', 'time', 'today'],
+    phrases: ['what time', 'open now', 'still open', 'open today', 'close today', 'opening hours'],
+    keywords: ['hours', 'open', 'close', 'closing', 'opening', 'late', 'time'],
     answer: ({ now }) => {
       const statuses = LOCATIONS.map((location) => ({
         location,
@@ -187,7 +199,7 @@ export const INTENTS = [
     id: 'order-status',
     label: 'Where is my order?',
     isSuggested: true,
-    phrases: ['my order', 'order status', 'track my', 'how long'],
+    phrases: ['my order', 'order status', 'track my', 'my food', 'my delivery', 'how long'],
     keywords: ['status', 'track', 'tracking', 'ready', 'waiting', 'progress'],
     answer: ({ orders }) => {
       // The same orders the cart lists, so the two never disagree.
@@ -325,7 +337,7 @@ export const INTENTS = [
     label: 'Any discounts?',
     isSuggested: false,
     phrases: ['promo code', 'discount code', 'money off', 'voucher', 'coupon'],
-    keywords: ['promo', 'discount', 'code', 'deal', 'offer', 'coupon', 'sale'],
+    keywords: ['promo', 'discount', 'code', 'deal', 'deals', 'offer', 'offers', 'coupon', 'sale'],
     answer: () =>
       reply(
         `There are ${PROMOS.length} codes running: ${PROMOS.map((promo) => `${promo.code} for ${promo.description.toLowerCase()}`).join(', ')}. To use one, go to ${routeTo('Use a promo code')}. The discount comes off before tax is worked out.`,
@@ -356,7 +368,7 @@ export const INTENTS = [
     id: 'locations',
     label: 'Where are you?',
     isSuggested: false,
-    phrases: ['how many locations', 'nearest one', 'where are you'],
+    phrases: ['how many locations', 'nearest one', 'where are you', 'how far'],
     keywords: [
       'location',
       'locations',
@@ -393,12 +405,21 @@ export const INTENTS = [
     id: 'calories',
     label: 'Anything lighter?',
     isSuggested: false,
-    phrases: ['calorie', 'lose weight', 'on a diet', 'low fat', 'nutrition'],
+    phrases: [
+      'calorie',
+      'lose weight',
+      'on a diet',
+      'low fat',
+      'something light',
+      'low carb',
+      'keto',
+      'nutrition',
+    ],
     // No 'light', 'weight', or 'carbs': one typo away from eight and cards.
     keywords: ['calorie', 'calories', 'healthy', 'lighter', 'protein'],
     answer: ({ items }) =>
       reply(
-        'The menu does not list calories, so I cannot promise any dish is under a number. Going by their ingredients, salads, grilled dishes, oats, and fruit are the lighter places to start.',
+        'The menu does not list calories or nutrition, so I cannot promise any dish is under a number. Going by their ingredients, salads, grilled dishes, oats, and fruit are the lighter places to start.',
         {
           items: items.filter((item) => LIGHTER_PICKS.includes(item.id) && item.stock > 0),
           links: [{ label: 'See the salads', path: '/menu/soups-salads' }],

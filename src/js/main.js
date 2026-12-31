@@ -119,6 +119,8 @@ function showScreen(name, params, isRedraw = false) {
   const drawn = drawScreen(name, params);
   const isNewScreen = !isRedraw || drawn !== lastDrawn;
   lastDrawn = drawn;
+  // The Pie Assistant reads this to know which screen is really on display.
+  main.dataset.screen = drawn;
   renderHeader(headerSlots, currentPath());
   if (isNewScreen) {
     // A screen that put focus somewhere on purpose, like the PIN box, keeps it.

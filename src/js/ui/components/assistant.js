@@ -12,11 +12,17 @@
 
 import { el, render } from '../dom.js';
 import { aiSettings } from './aiSettings.js';
-import { aiReply, matcherReply, suggestionChips } from './assistantReplies.js';
+import {
+  aiReply,
+  forgetDishes,
+  lookUp,
+  matcherReply,
+  suggestionChips,
+} from './assistantReplies.js';
 import { INTENTS } from '../../data/assistantKnowledge.js';
 import { navigate, registerDialog, clearDialog } from '../../app/router.js';
 import { AI_MODEL_LABEL, describeFailure, hasApiKey } from '../../app/aiClient.js';
-import { answerWithAi, forgetConversation } from '../../app/aiConversation.js';
+import { answerWithAi, forgetConversation, rememberTurn } from '../../app/aiConversation.js';
 import { trapFocus } from '../focusTrap.js';
 import { createLauncher, showLauncherOpen } from './assistantLauncher.js';
 
@@ -68,7 +74,7 @@ let releaseFocus = null;
  */
 function subtitleText() {
   return hasApiKey()
-    ? `Built with ${AI_MODEL_LABEL}, through OpenRouter. It reads this menu and your cart.`
+    ? `Built with ${AI_MODEL_LABEL}, through OpenRouter. It reads this menu, your cart, and the page you are on.`
     : `Answers from this device. Add a key under AI settings to use ${AI_MODEL_LABEL}.`;
 }
 
@@ -89,6 +95,19 @@ function addMessage(role, content) {
   );
   transcript.scrollTop = transcript.scrollHeight;
   return body;
+}
+
+/**
+ * Scrolls so the question is at the top, with as much of its answer below as fits. An
+ * answer with tiles is taller than the window, and its first line matters most.
+ *
+ * @param {HTMLElement} message The question's body, from addMessage.
+ * @returns {void}
+ */
+function showFrom(message) {
+  const gap =
+    message.parentElement.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
+  transcript.scrollTop += gap;
 }
 
 /**
@@ -120,7 +139,8 @@ function setBusy(busy) {
 
 /**
  * Answers one question, from the model when a key is saved, otherwise from the
- * matcher, and from the matcher anyway whenever the model cannot.
+ * matcher, and from the matcher anyway whenever the model cannot. The matcher looks the
+ * question up either way, because the model is given what it found.
  *
  * @param {string} question Whatever the customer typed or tapped.
  * @returns {Promise<void>} Resolves once the answer is on screen.
@@ -130,27 +150,32 @@ async function ask(question) {
   if (trimmed === '' || isBusy) {
     return;
   }
-  addMessage('you', [el('p', { text: trimmed })]);
+  const asked = addMessage('you', [el('p', { text: trimmed })]);
 
+  const found = lookUp(trimmed);
   if (!hasApiKey()) {
-    addMessage('assistant', matcherReply(trimmed, { onAsk: ask, onGo: goTo }));
+    addMessage('assistant', matcherReply(found, { onAsk: ask, onGo: goTo }));
+    showFrom(asked);
     return;
   }
 
   setBusy(true);
   const pending = addMessage('assistant', [el('p', { class: 'muted', text: 'Thinking...' })]);
   try {
-    const text = await answerWithAi(trimmed);
-    render(pending, aiReply(trimmed, text, goTo));
+    const text = await answerWithAi(trimmed, found);
+    render(pending, aiReply(found, text, goTo));
   } catch (error) {
     pending.parentElement.remove();
+    if (found.answer) {
+      rememberTurn(trimmed, found.answer.text);
+    }
     addMessage(
       'assistant',
-      matcherReply(trimmed, { note: describeFailure(error), onAsk: ask, onGo: goTo })
+      matcherReply(found, { note: describeFailure(error), onAsk: ask, onGo: goTo })
     );
   } finally {
     setBusy(false);
-    transcript.scrollTop = transcript.scrollHeight;
+    showFrom(asked);
   }
 }
 
@@ -162,12 +187,13 @@ async function ask(question) {
  */
 function onAiChange(setting) {
   forgetConversation();
+  forgetDishes();
   subtitle.textContent = subtitleText();
   addMessage('assistant', [
     el('p', {
       text:
         setting === 'on'
-          ? `AI answers are on. Questions now go to ${AI_MODEL_LABEL}, along with this menu and your cart.`
+          ? `AI answers are on. Questions now go to ${AI_MODEL_LABEL}, along with this menu, your cart, and what page you are on.`
           : 'AI answers are off. I will answer from this device.',
     }),
   ]);
