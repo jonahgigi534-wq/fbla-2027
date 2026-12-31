@@ -161,6 +161,9 @@ or example project was used, and nothing was copied from another codebase.
 **Libraries.** None at runtime. See [LIBRARIES.md](LIBRARIES.md) for the full list and
 for the one optional development tool.
 
+**Learning.** **W3Schools** was the reference for HTML, CSS, and JavaScript, and **YouTube**
+tutorials helped along the way.
+
 **AI model.** When AI answers are switched on, the Pie Assistant's replies are written
 by **Llama 3.3 70B**, made by Meta and used under the Llama 3.3 Community License, and
 reached through **OpenRouter**, which passes each request to a hosting company such as

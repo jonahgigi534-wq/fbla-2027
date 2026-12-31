@@ -106,14 +106,41 @@ The line under the title says which one is switched on.
 The key is kept in this browser only. Reset all data does not remove it; the Remove
 key button does.
 
-Things it handles: what is vegetarian, anything under ten dollars, what do you
-recommend, what is sold out, when are you open, do you deliver, where is my order,
-what is in my cart, what has nuts in it, do you do catering, any discounts, how do I
-order, where are you, can I set a spending limit.
+Things you can ask it:
+
+- **About a dish.** What it costs, what is in it, where it is on the menu, whether it is
+  vegan, and how it compares with another one. "How much for 2 cheeseburgers and a coke"
+  adds them up with the tax.
+- **For part of the menu.** "Vegan pies under $5", "breakfast without eggs", "cheapest
+  burger". Every condition is applied. If nothing fits, it says so.
+- **A second question.** After a dish, "is it vegan" means that dish. After a list, "any
+  under $5" narrows the same list.
+- **About a restaurant.** Hours on a given day or time, a phone number, the closest one
+  to a ZIP code or town, and whether it delivers there.
+- **About your order.** What is in your cart, where your order is, promo codes, spending
+  limits, tips, and receipts.
+
+**It can see the page you are on.** On any page you can ask "what am I looking at", "how much
+is the second one", or "which of these is cheapest". If something is stuck, ask "why can't I
+check out", "what does this error mean", or "why don't I see the pecan pie", and it reads the
+reason off the page: a spending limit, an empty box, a sold out dish, or a filter that is on.
+It never reads what you type into a form.
+
+**It goes by what it already knows.** Pick Cypress, or just say "im in cypress", and "are
+you open", "do you deliver", and "what is your number" are answered for Cypress. A ZIP code,
+a town, or a neighborhood such as the Heights works too. If your order is set to a
+different restaurant, it says so. Ask "which ones are open" to hear about all six. With a
+dish on screen, "is this vegan" means that dish, and "does my cart have nuts" checks what
+is in your cart. Where you say you are is forgotten when the page reloads.
+
+When the site does not have the answer, such as parking or wifi, it says so and gives the
+phone number of the restaurant you picked. It never calls a dish safe for an allergy.
 
 Ask how to do something and it answers with the route, such as "the bag icon at the
 top right > Spending limit > type the amount > Set limit". The routes are written down
 in `src/js/data/sitePaths.js`, using the labels as they appear on screen.
+
+Under an answer are tiles for the dishes it names, with their live price and stock.
 
 It copes with typos, and if it does not understand, it offers the nearest topics. The
 suggested questions just above the box always get an answer.
@@ -136,8 +163,15 @@ substitutes.
 **Reports.** Choose a date range and filter by restaurant or order type. Four headline
 figures show the change from the period before. Press one to measure the trend and the
 table by it. The trend draws each day against the period before, and reads out any day
-you point at. You can group the table seven ways, sort it by any column heading, and
+you point at. Below it are the busiest days or hours, and the split between pickup,
+delivery, and dine in. Press an order type to see the report for it alone. You can group the table seven ways, sort it by any column heading, and
 search it. **Export CSV** and **Print** are at the top of the page.
+
+**Ask about this report** sits beside the charts. It opens by summing up what is on the
+page. Ask it something like “why did revenue change”, “how did Katy do last week”, or
+“what is running low”. **Show on the report** sets the page to match the answer. It
+works with no internet, and answers with Llama 3.3 when a key is saved in the Pie
+Assistant's AI settings.
 
 **Reset all data** returns everything to a fresh install and rebuilds the ninety days
 of history. Worth doing between demonstrations.

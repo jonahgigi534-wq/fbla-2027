@@ -22,7 +22,7 @@ Things that would normally be a dependency, and what replaced them:
 | A state store          | `src/js/app/store.js`, one object and a subscribe list |
 | A charting library     | `src/js/ui/components/trendChart.js`, plain SVG        |
 | A CSV writer           | `src/js/domain/csv.js`                                 |
-| A fuzzy search library | `src/js/domain/assistant.js`, bounded edit distance    |
+| A fuzzy search library | `src/js/domain/spelling.js`, bounded edit distance     |
 | A test framework       | Node's built in `node --test`                          |
 | A bundler              | `scripts/build-standalone.mjs`                         |
 | A spell checker        | `scripts/spellcheck.mjs` with a committed word list    |
@@ -53,6 +53,8 @@ Install it only if you intend to edit the code:
 npm install
 npm run format
 ```
+
+The code was written in **Visual Studio Code**, Microsoft's editor. Any text editor works.
 
 ## Fonts and images
 

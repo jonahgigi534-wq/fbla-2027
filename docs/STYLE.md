@@ -8,7 +8,7 @@ two mean here, and `npm run check` enforces what it can.
 
 **Every function carries a documentation block**, private helpers included, with `@param` for each
 argument and `@returns`. Checked by `scripts/check-jsdoc.mjs`, which fails the build
-if one is missing. 552 of 552 currently pass.
+if one is missing. 782 of 782 currently pass.
 
 **Every file opens with a short block saying what it is for**, plus one or two
 sentences of why where the reason is not obvious from the code. Comments are kept
@@ -66,7 +66,7 @@ cut in half, and the layer rule is what stops real logic hiding inside one.
 
 **No source file over 400 lines.** Also checked. Data files are exempt, because a
 catalog of 426 menu items is long for a reason that splitting will not fix. The
-reports screen hit 496 lines during development and was split into six.
+reports screen hit 496 lines during development and was split up. It is eight files now.
 
 **No mutation.** Functions return new objects and arrays rather than editing what they
 were given. The store replaces state wholesale, so a function that edited in place

@@ -98,7 +98,8 @@ Staff build their own sales report on the Reports screen. `domain/reports.js` do
 
 - **Calculation**: Adds up revenue, items sold, order count, and average order for any date range. Canceled orders never count.
 - **Presentation**: Groups results by day, week, hour, menu category, item, restaurant, or order type, and filters by restaurant or order type. Any report can be exported to CSV.
-- **Visuals**: A line chart shows the trend, and bars show each row's share of the total. Every headline figure is compared with the period before it.
+- **Visuals**: A line chart shows the trend, and bars show each row's share of the total. Every headline figure is compared with the period before it. Blocks show the busiest days and hours, and a donut splits sales by order type.
+- **Questions**: The assistant beside the charts answers things like "why did revenue change" from the same orders, and can set the report to match its answer.
 
 | Presentation Element  | Visual Output      | Purpose                                                |
 | --------------------- | ------------------ | ------------------------------------------------------ |
@@ -125,17 +126,19 @@ Each folder has one job, and the folder names say what it is.
 
 ### Key Scripts
 
-| Script          | Purpose                                            |
-| --------------- | -------------------------------------------------- |
-| `main.js`       | Starts the program and picks which screen to show  |
-| `store.js`      | Central data hub (cart, orders, stock, budget)     |
-| `menu.js`       | Combines the six menu files into one menu          |
-| `pricing.js`    | Discounts, delivery fee, tax, tip, and total       |
-| `inventory.js`  | Stock limits, low stock, and substitutes           |
-| `validation.js` | Checks names, phones, emails, ZIP codes, and cards |
-| `budget.js`     | The spending limit and what to remove              |
-| `reports.js`    | Sales reports                                      |
-| `assistant.js`  | Matches questions to the Pie Assistant's answers   |
+| Script                | Purpose                                            |
+| --------------------- | -------------------------------------------------- |
+| `main.js`             | Starts the program and picks which screen to show  |
+| `store.js`            | Central data hub (cart, orders, stock, budget)     |
+| `menu.js`             | Combines the six menu files into one menu          |
+| `pricing.js`          | Discounts, delivery fee, tax, tip, and total       |
+| `inventory.js`        | Stock limits, low stock, and substitutes           |
+| `validation.js`       | Checks names, phones, emails, ZIP codes, and cards |
+| `budget.js`           | The spending limit and what to remove              |
+| `reports.js`          | Sales reports                                      |
+| `reportAnswers.js`    | Answers questions about the sales report           |
+| `assistantAnswers.js` | Works out the Pie Assistant's answers              |
+| `screenReader.js`     | Tells the Pie Assistant what is on the screen      |
 
 ## 6. Templates, Libraries, and Attribution
 
@@ -149,5 +152,7 @@ No template was used, and the program runs on no frameworks or libraries. These 
 | **OpenStreetMap** | OpenStreetMap contributors       | ODbL 1.0                    | Streets, water, and parks on the restaurant map.                  |
 | **Bebas Neue**    | Dharma Type                      | SIL OFL 1.1                 | Font for headings and buttons.                                    |
 | **Parkinsans**    | The Parkinsans Project Authors   | SIL OFL 1.1                 | Font for everything else.                                         |
+
+We wrote the code in **Visual Studio Code** (Microsoft) and looked things up on **W3Schools** and in **YouTube** tutorials.
 
 _Note: This is a student project and isn't affiliated with or endorsed by House of Pies. Their name, logo, photos, film, and menu belong to them. Every photo and source is credited in [docs/CREDITS.md](docs/CREDITS.md). Our code is under the [MIT License](LICENSE)._

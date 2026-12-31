@@ -13,10 +13,10 @@ whole quality gate runs on a machine that has never seen `npm install`.
 
 |                                             |                          |
 | ------------------------------------------- | ------------------------ |
-| Tests                                       | 418, all passing         |
+| Tests                                       | 572, all passing         |
 | Line coverage, of the files the tests load  | 91%                      |
 | Branch coverage, of the same                | 93%                      |
-| Functions documented                        | 552 of 552               |
+| Functions documented                        | 782 of 782               |
 | Files over 400 lines, outside `data/`       | none                     |
 | Misspelled words, on screen and in the docs | none, across 15,000 plus |
 
@@ -52,33 +52,35 @@ whether its answers are any good.
 
 Every module in `src/js/domain/`, which is where the decisions live:
 
-| Module          | What its tests protect                                                                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `money`         | Half up rounding, including on negatives, and parsing what a customer types                                                                          |
-| `pricing`       | That discount comes off before tax, that the delivery fee is taxed, and that a delivery code covers the fee and leaves the food price alone          |
-| `cart`          | That nothing is edited in place, and that identical lines merge                                                                                      |
-| `inventory`     | That stock is counted against the cart, not just the shelf, and that a quantity must be a whole number of at least one                               |
-| `budget`        | That the removal suggested is the cheapest one that closes the gap, even when dropping it would lose a promo or bring back the delivery fee          |
-| `slots`         | The midnight roll, catering lead times, and the capacity cap                                                                                         |
-| `hours`         | Three different schedules, including Katy at 3am on a Saturday                                                                                       |
-| `validation`    | Field shape, including the Luhn checksum, a +1 country code, the curly apostrophe, a name with an accent, two dots in an email, and an all zero card |
-| `orderRules`    | Delivery areas, expired cards, unusable slots, backwards date ranges                                                                                 |
-| `orders`        | The window in which an order can still be changed                                                                                                    |
-| `reports`       | That canceled orders never count, and that periods compare like for like                                                                             |
-| `assistant`     | 38 real phrasings, 8 of them misspelled, plus nonsense, and that it sees the same orders as the cart                                                 |
-| `search`        | Ranking, that word matching does not match inside words, and that a Help search matches each word typed                                              |
-| `dietary`       | That graham cracker is not read as ham, and that cauliflower wings and hash browns stay vegetarian while chicken wings do not                        |
-| `csv`           | Escaping commas, quotes, and line breaks                                                                                                             |
-| `carousel`      | Paging, and that the last page backfills rather than leaving a gap                                                                                   |
-| `pieWheel`      | Landing on the slice it picked, turning only forward, snapping and coasting after a drag, never the same pie twice                                   |
-| `aiPrompt`      | Every item at its real price with its ingredients, sold out marked, the gluten rule, a rule for each kind of question, nothing personal              |
-| `menuAnswers`   | That "where is bayou goo pie" says where the pie is, and that an allergy question never gets a yes the ingredient list cannot back up                |
-| `menuQuestions` | That a dish name with a common word in it still matches the dish, not its category                                                                   |
-| `geo`           | Finding a town or ZIP, listing restaurants nearest first, and keeping the map zoom within its limits                                                 |
-| `inputFormat`   | That a phone or card number is grouped as it is typed, and still passes the checks                                                                   |
-| `localDates`    | That today is the local date even late in the evening, and that days move across a month end                                                         |
-| `reportSeries`  | That a late evening order counts on the day it was placed, and that the earlier line is only drawn when the history covers it                        |
-| `words`         | That "1 item" and "2 items" come out right                                                                                                           |
+| Module           | What its tests protect                                                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `money`          | Half up rounding, including on negatives, and parsing what a customer types                                                                                          |
+| `pricing`        | That discount comes off before tax, that the delivery fee is taxed, and that a delivery code covers the fee and leaves the food price alone                          |
+| `cart`           | That nothing is edited in place, and that identical lines merge                                                                                                      |
+| `inventory`      | That stock is counted against the cart, not just the shelf, and that a quantity must be a whole number of at least one                                               |
+| `budget`         | That the removal suggested is the cheapest one that closes the gap, even when dropping it would lose a promo or bring back the delivery fee                          |
+| `slots`          | The midnight roll, catering lead times, and the capacity cap                                                                                                         |
+| `hours`          | Three different schedules, including Katy at 3am on a Saturday                                                                                                       |
+| `validation`     | Field shape, including the Luhn checksum, a +1 country code, the curly apostrophe, a name with an accent, two dots in an email, and an all zero card                 |
+| `orderRules`     | Delivery areas, expired cards, unusable slots, backwards date ranges                                                                                                 |
+| `orders`         | The window in which an order can still be changed                                                                                                                    |
+| `reports`        | That canceled orders never count, and that periods compare like for like                                                                                             |
+| `assistant`      | 38 real phrasings, 8 of them misspelled, plus nonsense, and that it sees the same orders as the cart                                                                 |
+| `search`         | Ranking, that word matching does not match inside words, and that a Help search matches each word typed                                                              |
+| `dietary`        | That graham cracker is not read as ham, and that cauliflower wings and hash browns stay vegetarian while chicken wings do not                                        |
+| `csv`            | Escaping commas, quotes, and line breaks                                                                                                                             |
+| `carousel`       | Paging, and that the last page backfills rather than leaving a gap                                                                                                   |
+| `pieWheel`       | Landing on the slice it picked, turning only forward, snapping and coasting after a drag, never the same pie twice                                                   |
+| `aiPrompt`       | Every item at its real price with its ingredients, sold out marked, the gluten rule, a rule for each kind of question, nothing personal                              |
+| `menuAnswers`    | That "show me where a cheesbureger is" finds the burger, that every filter in a question is applied, and that no allergy question gets a false yes                   |
+| `spelling`       | That a swap of two letters is one mistake, and that a real word such as cash is never turned into food                                                               |
+| `geo`            | Finding a town or ZIP, listing restaurants nearest first, and keeping the map zoom within its limits                                                                 |
+| `inputFormat`    | That a phone or card number is grouped as it is typed, and still passes the checks                                                                                   |
+| `localDates`     | That today is the local date even late in the evening, and that days move across a month end                                                                         |
+| `reportSeries`   | That a late evening order counts on the day it was placed, and that the earlier line is only drawn when the history covers it                                        |
+| `reportPatterns` | That a weekday is averaged over how many of them the range holds, that today does not drag its weekday down, and that something that stopped selling shows as a fall |
+| `reportDates`    | That "last week" and "12/24" find the right days, and that "how are Saturdays" is not read as a date                                                                 |
+| `words`          | That "1 item" and "2 items" come out right                                                                                                                           |
 
 Several modules outside `domain/` are tested too. The router, because the rating sheet
 asks for no navigation errors and the router is what decides them. The AI client,
@@ -87,15 +89,18 @@ customer actions, for the messages a screen shows and the rules on an order alre
 placed. The generated history, so the sample orders read like real ones. And the site
 routes, so the assistant never sends anyone looking for a button that is not there:
 
-| Module               | What its tests protect                                                                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/router`         | Route matching, a refresh landing on the same screen, an unknown address reaching Not Found, and Back closing an open dialog without moving the screen under it                       |
-| `app/aiClient`       | What is sent to OpenRouter, and that a rejected key, no credit, a busy service, no connection, a timeout, and an empty answer each come back as a reason the assistant can explain    |
-| `app/actions`        | That an empty promo box asks for a code, and that an unknown code is named in the message                                                                                             |
-| `app/orderActions`   | That ordering again goes through the same rules as Add, at today's prices, adding what is left of an item running low, and that an edit keeps the tip and the delivery minimum        |
-| `app/restaurantGate` | That the menu, an item, the cart, and checkout ask for a restaurant first, and nothing else does                                                                                      |
-| `data/seedOrders`    | That sample orders are numbered in time order, and each is ready at the first slot after the kitchen time, on the day it was placed, and that no sample delivery is under the minimum |
-| `data/sitePaths`     | That every button a route names is on a real screen, and that a how-to question gets its route even without the AI                                                                    |
+| Module                 | What its tests protect                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/router`           | Route matching, a refresh landing on the same screen, an unknown address reaching Not Found, and Back closing an open dialog without moving the screen under it                       |
+| `app/aiClient`         | What is sent to OpenRouter, and that a rejected key, no credit, a busy service, no connection, a timeout, and an empty answer each come back as a reason the assistant can explain    |
+| `app/assistantAnswers` | Questions about one restaurant, the nearest one, follow up questions, facts the site does not have, and nonsense                                                                      |
+| `app/assistantScreen`  | What is on the page, "the second one", why a button is off, what an error means, and that nothing typed is repeated                                                                   |
+| `app/reportAnswers`    | That each question is read the way it was meant, that its figures match the report, and that the AI is given totals and never a customer                                              |
+| `app/actions`          | That an empty promo box asks for a code, and that an unknown code is named in the message                                                                                             |
+| `app/orderActions`     | That ordering again goes through the same rules as Add, at today's prices, adding what is left of an item running low, and that an edit keeps the tip and the delivery minimum        |
+| `app/restaurantGate`   | That the menu, an item, the cart, and checkout ask for a restaurant first, and nothing else does                                                                                      |
+| `data/seedOrders`      | That sample orders are numbered in time order, and each is ready at the first slot after the kitchen time, on the day it was placed, and that no sample delivery is under the minimum |
+| `data/sitePaths`       | That every button a route names is on a real screen, and that a how-to question gets its route even without the AI                                                                    |
 
 The tiles in the home screen's Menu highlights, and the pies on its pie wheel, have
 small tests of their own as well.
@@ -168,6 +173,30 @@ knew about calories. It now has a calorie topic that says the menu lists none an
 offers salads, grilled dishes, oats, and fruit, and the test asks that exact question.
 The same pass found that "hi" was thrown away as a filler word before matching, so a
 greeting got "I did not follow that one".
+
+**Asking where the cheeseburger is listed six restaurants.** The question was "show me
+where a cheesbureger is". The misspelled word had two mistakes in it and only one was
+allowed, so the only word left that meant anything was where. The matcher now corrects a
+question before reading it, and food always comes before the restaurants. Asking it 480
+questions and reading every answer turned up more: "vegan pies" ignored vegan, "pecan
+pie" matched nothing because the menu calls it Texas Pecan Pie, and one unknown word made
+"my nephew is allergic to eggs" fall through to an answer about nuts.
+
+**Fruit pies listed no wheat.** Reading those answers also showed an apple pie in a list
+without wheat. Its description says double crusted pie and never mentions flour, so the
+allergen words missed it, along with the cheesecakes, tacos, and corn dogs. The words now
+include crusts, tortillas, and batters, and a test holds the apple pie to it.
+
+**"Are you open" got all six restaurants, even with Cypress picked.** The assistant used the
+picked restaurant for a phone number and ignored it everywhere else, and it forgot "im in
+cypress" by the next question. The AI was also told Kirby had been picked when nobody had
+picked anything, because Kirby is where the site starts. Now one module decides whose
+restaurant a question is about, and every answer goes through it.
+
+**The assistant could not see the page it was sitting on.** With the burgers open, "which of
+these is cheapest" searched all 426 items, and "why can't I check out" gave directions to
+the checkout. It now reads the page first. Reading it back also turned up an old mistake:
+the price of the Sugar Free Apple Pie came back as "Apple Pie is not marked sugar free".
 
 **Cleaning up the AI's answers merged its paragraphs.** Stripping a markdown bullet
 used `^\s*` in multiline mode, and `\s` matches newlines too, so removing a bullet took

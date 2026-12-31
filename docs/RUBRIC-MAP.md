@@ -7,7 +7,7 @@ are scored in the room.
 
 **Comments, naming, and formatting**
 
-- Every function has a documentation block, private helpers included. 552 of 552,
+- Every function has a documentation block, private helpers included. 782 of 782,
   checked by
   `npm run check`, not by inspection.
 - Every file opens with a short block saying what it is for, and why where that
@@ -28,8 +28,8 @@ are scored in the room.
   checked. A function in domain or app may run to 80 lines, one in ui to 130, because a
   view builder is a declarative tree rather than branching logic. The reports screen
   reached 496 lines during development and is now split into `reports.js`,
-  `reportControls.js`, `reportKpis.js`, `reportTable.js`, `reportExport.js`, and
-  `reportView.js`.
+  `reportControls.js`, `reportKpis.js`, `reportPatterns.js`, `reportTable.js`,
+  `reportAsk.js`, `reportExport.js`, and `reportView.js`.
 
 ## User Experience, 25 points
 
@@ -64,11 +64,22 @@ are scored in the room.
   keyword matches against a knowledge base and tolerates typos through bounded edit
   distance. 38 phrasings and 8 misspellings are pinned in `test/assistant.test.js`.
   Either way the customer gets an answer, and the panel says which one gave it.
-- Before the topics, the built in matcher looks for a dish or category named in the
-  question, weighting rare name words over common ones like pie, so "where is bayou goo
-  pie" says where the pie is on the menu instead of listing the restaurants.
-  `test/menuAnswers.test.js` pins that case, and also that an allergy question about a
-  dish never gets a yes the ingredient list cannot back up.
+- Before the topics, the built in matcher corrects the spelling and looks for food in the
+  question, so "show me where a cheesbureger is" says where the burger is on the menu
+  instead of listing the restaurants. It applies every condition in a question like
+  "vegan pies under $5", and remembers the last dish, so "is it vegan" works next.
+  `test/menuAnswers.test.js` and `test/assistantAnswers.test.js` pin those cases, and
+  also that an allergy question never gets a yes the ingredient list cannot back up.
+- Answers fit the customer. `domain/whereabouts.js` works out their restaurant from what
+  they said, such as "im in cypress", or from the one they picked, so "are you open" is
+  about that one. It also reads the cart.
+- It knows what is on the screen. `ui/screenReader.js` reads the page behind the chat: the
+  dishes in order, the filters, the buttons that are off, and any error. So "the second
+  one", "which of these is cheapest", and "why can't I check out" are answered from what the
+  customer sees. It never reads what is typed into a form, and
+  `test/assistantScreen.test.js` checks that an error message gives none of it away.
+- The model is given the matcher's answer along with each question, so its prices and
+  distances come from the program, and the tiles under its answer come from the menu.
 - Ask the assistant how to do something and it answers with the route, such as "the
   bag icon at the top right > Spending limit > type the amount > Set limit". The routes
   come from `src/js/data/sitePaths.js`, and `test/sitePaths.test.js` fails when a route
@@ -91,20 +102,23 @@ are scored in the room.
 **A presentable report the user can customize and analyze**
 
 - Sign in → Staff sign in → Reports. The page reads top to bottom: four headline
-  figures, a day by day trend, and a ranked breakdown table.
+  figures, a day by day trend, the busiest days and hours beside the split of order
+  types, and a ranked breakdown table.
 - **Customize:** a date range with presets, filters for restaurant and order type, a
   switch for the comparison, seven groupings chosen on the table itself, four
   measures chosen by pressing a headline figure, sortable columns, a row search, and
   Top 10 or all rows.
 - **Analyze:** each headline figure shows its change and a sparkline. The trend lays
   the period before under this one, day for day, and reads out any day by hover or
-  arrow keys. Every row carries its share of the total and its change.
+  arrow keys. **Ask about this report** answers questions in plain words, such as why
+  revenue changed, and can set the page to match its answer. Every row carries its share of the total and its change.
 - **Error free:** report dates are local, not UTC, so evening orders count on the day
   they were placed. A change is only shown when the history covers the whole earlier
   period. Shares are of the rows' own total, never of a total that holds tax. The
   table explains in footnotes why category revenue and order counts differ from the
   headline figures. All of this is pinned in `test/reports.test.js`,
-  `test/reportSeries.test.js`, and `test/chartMath.test.js`.
+  `test/reportSeries.test.js`, `test/reportPatterns.test.js`,
+  `test/reportAnswers.test.js`, and `test/chartMath.test.js`.
 - Exports every row to CSV with its share and change, with an on-screen fallback when
   a browser blocks the download. Prints through a stylesheet that drops the controls
   and keeps the figures, the charts, and the table.
