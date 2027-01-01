@@ -102,7 +102,7 @@ export function checkAvailability(item, requested, lines, stockOverrides = {}) {
 }
 
 /**
- * Reports whether an item is running low, for the badge on its tile.
+ * Reports whether an item is running low, for the count staff see.
  *
  * @param {object} item A finished catalog item.
  * @param {Object<string, number>} stockOverrides Manager edits, keyed by item id.
