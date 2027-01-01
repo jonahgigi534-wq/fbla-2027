@@ -13,10 +13,10 @@ whole quality gate runs on a machine that has never seen `npm install`.
 
 |                                             |                          |
 | ------------------------------------------- | ------------------------ |
-| Tests                                       | 572, all passing         |
+| Tests                                       | 578, all passing         |
 | Line coverage, of the files the tests load  | 91%                      |
-| Branch coverage, of the same                | 93%                      |
-| Functions documented                        | 782 of 782               |
+| Branch coverage, of the same                | 90%                      |
+| Functions documented                        | 785 of 785               |
 | Files over 400 lines, outside `data/`       | none                     |
 | Misspelled words, on screen and in the docs | none, across 15,000 plus |
 
@@ -62,7 +62,7 @@ Every module in `src/js/domain/`, which is where the decisions live:
 | `slots`          | The midnight roll, catering lead times, and the capacity cap                                                                                                         |
 | `hours`          | Three different schedules, including Katy at 3am on a Saturday                                                                                                       |
 | `validation`     | Field shape, including the Luhn checksum, a +1 country code, the curly apostrophe, a name with an accent, two dots in an email, and an all zero card                 |
-| `orderRules`     | Delivery areas, expired cards, unusable slots, backwards date ranges                                                                                                 |
+| `orderRules`     | Delivery areas, expired cards, unusable slots, stock and the spending limit at checkout, backwards date ranges                                                       |
 | `orders`         | The window in which an order can still be changed                                                                                                                    |
 | `reports`        | That canceled orders never count, and that periods compare like for like                                                                                             |
 | `assistant`      | 38 real phrasings, 8 of them misspelled, plus nonsense, and that it sees the same orders as the cart                                                                 |

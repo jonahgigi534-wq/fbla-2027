@@ -51,23 +51,34 @@ function tipChips(selected, onChoose) {
  * @param {object[]} options.cart The cart lines.
  * @param {string} options.orderTypeId 'pickup', 'delivery', or 'dine-in'.
  * @param {Function} options.totalsFor Given a tip rate, returns the totals for it.
+ * @param {Function} options.limitFor Given a total, says whether it fits the spending limit.
  * @param {Function} options.onPlace Called with the chosen tip rate when Place order
  *   is pressed.
  * @param {Function} options.onBack Called when the customer wants the cart again.
  * @returns {HTMLElement} The summary aside.
  */
-export function checkoutSummary({ cart, orderTypeId, totalsFor, onPlace, onBack }) {
+export function checkoutSummary({ cart, orderTypeId, totalsFor, limitFor, onPlace, onBack }) {
   let tipBasisPoints = 0;
   const totalsBox = el('div', { class: 'totals' });
   const tipBox = el('div', { class: 'tip-choices' });
+  const limitError = el('p', { class: 'field__error', role: 'alert' });
+  const placeButton = el(
+    'button',
+    { class: 'button button--block', type: 'button', onClick: () => onPlace(tipBasisPoints) },
+    'Place order'
+  );
 
   /**
-   * Redraws the tip buttons and the totals under the current choice.
+   * Redraws the tip buttons, the totals, and the limit warning under the current choice.
    *
    * @returns {void}
    */
   function draw() {
-    render(totalsBox, totalRows(totalsFor(tipBasisPoints), { orderTypeId }));
+    const totals = totalsFor(tipBasisPoints);
+    const limit = limitFor(totals.total);
+    limitError.textContent = limit.message ?? '';
+    placeButton.disabled = !limit.valid;
+    render(totalsBox, totalRows(totals, { orderTypeId }));
     render(
       tipBox,
       tipChips(tipBasisPoints, (chosen) => {
@@ -98,15 +109,8 @@ export function checkoutSummary({ cart, orderTypeId, totalsFor, onPlace, onBack 
           tipBox,
         ]),
         totalsBox,
-        el(
-          'button',
-          {
-            class: 'button button--block',
-            type: 'button',
-            onClick: () => onPlace(tipBasisPoints),
-          },
-          'Place order'
-        ),
+        limitError,
+        placeButton,
         el(
           'button',
           { class: 'button button--secondary button--block', type: 'button', onClick: onBack },

@@ -15,6 +15,23 @@ import { findPromo } from '../../data/promos.js';
 import { calculateOrderTotals } from '../../domain/pricing.js';
 import { longestLeadTimeHours } from '../../domain/cart.js';
 import { buildSlots } from '../../domain/slots.js';
+import { checkSpendingLimit } from '../../domain/orderRules.js';
+
+/**
+ * Builds the choices in the pickup time picker.
+ *
+ * @param {object[]} slots Slots from domain/slots.js.
+ * @returns {HTMLElement[]} One option for each time.
+ */
+function slotOptions(slots) {
+  return slots.map((slot) =>
+    el(
+      'option',
+      { value: slot.key, disabled: slot.isFull },
+      slot.isFull ? `${slot.label} (full)` : `${slot.label} (${slot.remaining} left)`
+    )
+  );
+}
 
 /**
  * Builds the pickup time picker and the error line that belongs to it.
@@ -23,17 +40,7 @@ import { buildSlots } from '../../domain/slots.js';
  * @returns {{select: HTMLElement, error: HTMLElement}} The control and its error line.
  */
 function buildSlotPicker(slots) {
-  const select = el(
-    'select',
-    { class: 'field__control', id: 'co-slot' },
-    slots.map((slot) =>
-      el(
-        'option',
-        { value: slot.key, disabled: slot.isFull },
-        slot.isFull ? `${slot.label} (full)` : `${slot.label} (${slot.remaining} left)`
-      )
-    )
-  );
+  const select = el('select', { class: 'field__control', id: 'co-slot' }, slotOptions(slots));
   return { select, error: el('span', { class: 'field__error', role: 'alert' }) };
 }
 
@@ -125,11 +132,10 @@ export function renderCheckout(container) {
     return;
   }
 
-  const now = new Date();
   const location = findLocation(state.locationId);
   const promo = state.promoCode ? findPromo(state.promoCode) : null;
   const leadTimeHours = longestLeadTimeHours(state.cart);
-  const slots = buildSlots({ location, now, leadTimeHours, orders: state.orders });
+  const slots = buildSlots({ location, now: new Date(), leadTimeHours, orders: state.orders });
   const isDelivery = state.orderTypeId === 'delivery';
 
   const fields = buildCheckoutFields({ location, isDelivery });
@@ -152,20 +158,32 @@ export function renderCheckout(container) {
   /**
    * Hands the whole checkout to the rules and places the order if they pass.
    *
+   * The page may have been open a while, so the times are worked out again first.
+   *
    * @param {number} tipBasisPoints The tip the customer settled on.
    * @returns {void}
    */
   function place(tipBasisPoints) {
+    const now = new Date();
+    const openSlots = buildSlots({ location, now, leadTimeHours, orders: state.orders });
+    const slot = openSlots.find((candidate) => candidate.key === picker.select.value);
+    if (!slot) {
+      render(picker.select, slotOptions(openSlots));
+    }
+
     submitCheckout({
       fields,
       isDelivery,
       location,
       totals: totalsFor(tipBasisPoints),
       orderTypeId: state.orderTypeId,
-      slot: slots.find((candidate) => candidate.key === picker.select.value),
+      slot,
       now,
       leadTimeHours,
       orders: state.orders,
+      cart: state.cart,
+      stockOverrides: getState().stockOverrides,
+      budgetCapCents: state.budgetCapCents,
       slotError: picker.error,
     });
   }
@@ -190,6 +208,7 @@ export function renderCheckout(container) {
         cart: state.cart,
         orderTypeId: state.orderTypeId,
         totalsFor,
+        limitFor: (totalCents) => checkSpendingLimit(totalCents, state.budgetCapCents),
         onPlace: place,
         onBack: () => navigate('/cart'),
       }),

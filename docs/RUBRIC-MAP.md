@@ -7,7 +7,7 @@ are scored in the room.
 
 **Comments, naming, and formatting**
 
-- Every function has a documentation block, private helpers included. 782 of 782,
+- Every function has a documentation block, private helpers included. 785 of 785,
   checked by
   `npm run check`, not by inspection.
 - Every file opens with a short block saying what it is for, and why where that

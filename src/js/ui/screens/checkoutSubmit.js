@@ -10,11 +10,14 @@
 import { showToast } from '../components/toast.js';
 import { placeOrder } from '../../app/orderActions.js';
 import { navigate } from '../../app/router.js';
+import { findItem } from '../../data/menu.js';
 import {
   checkCardExpiration,
+  checkCartStock,
   checkDeliveryMinimum,
   checkDeliveryZip,
   checkSlot,
+  checkSpendingLimit,
 } from '../../domain/orderRules.js';
 
 /** Everything but the last four digits of a card is thrown away before saving. */
@@ -59,6 +62,9 @@ function focusField(field) {
  * @param {Date} options.now The moment the order is being placed.
  * @param {number} options.leadTimeHours Notice the slowest item in the cart needs.
  * @param {object[]} options.orders Orders already placed, for slot capacity.
+ * @param {object[]} options.cart The cart lines being ordered.
+ * @param {Object<string, number>} options.stockOverrides Manager edits, keyed by item id.
+ * @param {number|null} options.budgetCapCents The spending limit, or null when none is set.
  * @returns {{valid: boolean, message: string, field: object|null, isSlot: boolean}} The
  *   first failure and where its message belongs, or a passing verdict.
  */
@@ -72,7 +78,20 @@ function checkOrderRules({
   now,
   leadTimeHours,
   orders,
+  cart,
+  stockOverrides,
+  budgetCapCents,
 }) {
+  // These two belong to the whole order, so they only reach the toast.
+  const stock = checkCartStock(cart, findItem, stockOverrides);
+  if (!stock.valid) {
+    return { ...stock, field: null, isSlot: false };
+  }
+  const limit = checkSpendingLimit(totals.total, budgetCapCents);
+  if (!limit.valid) {
+    return { ...limit, field: null, isSlot: false };
+  }
+
   if (isDelivery) {
     const inArea = checkDeliveryZip(fields.zip.value(), location);
     if (!inArea.valid) {
@@ -112,6 +131,9 @@ function checkOrderRules({
  * @param {Date} options.now The moment the order is being placed.
  * @param {number} options.leadTimeHours Notice the slowest item in the cart needs.
  * @param {object[]} options.orders Orders already placed, for slot capacity.
+ * @param {object[]} options.cart The cart lines being ordered.
+ * @param {Object<string, number>} options.stockOverrides Manager edits, keyed by item id.
+ * @param {number|null} options.budgetCapCents The spending limit, or null when none is set.
  * @param {HTMLElement} options.slotError Where a problem with the chosen time is written.
  * @returns {void}
  */

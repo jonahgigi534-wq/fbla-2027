@@ -8,13 +8,16 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { buildSlots } from '../src/js/domain/slots.js';
 import {
   checkBudgetCap,
   checkCardExpiration,
+  checkCartStock,
   checkDateRange,
   checkDeliveryMinimum,
   checkDeliveryZip,
   checkSlot,
+  checkSpendingLimit,
 } from '../src/js/domain/orderRules.js';
 
 const kirby = {
@@ -144,4 +147,60 @@ test('a range of a single day is fine', () => {
 
 test('a missing date is refused', () => {
   assert.equal(checkDateRange('', '2026-06-01').valid, false);
+});
+
+/** A small menu for the stock checks: three slices on the shelf, one whole pie. */
+const SHELF = {
+  slice: { id: 'slice', name: 'Apple Pie Slice', stock: 3 },
+  whole: { id: 'whole', name: 'Apple Pie Whole', stock: 1 },
+};
+const onShelf = (itemId) => SHELF[itemId];
+
+test('an order that only takes what is on the shelf passes', () => {
+  const lines = [
+    { itemId: 'slice', quantity: 3 },
+    { itemId: 'whole', quantity: 1 },
+  ];
+  assert.equal(checkCartStock(lines, onShelf, {}).valid, true);
+});
+
+test('a dish staff marked sold out after it went in the cart stops the order', () => {
+  const result = checkCartStock([{ itemId: 'slice', quantity: 1 }], onShelf, { slice: 0 });
+  assert.equal(result.valid, false);
+  assert.match(result.message, /Apple Pie Slice just sold out/);
+});
+
+test('two lines of the same dish are counted together against the stock', () => {
+  const lines = [
+    { itemId: 'slice', quantity: 2 },
+    { itemId: 'slice', quantity: 2 },
+  ];
+  const result = checkCartStock(lines, onShelf, {});
+  assert.equal(result.valid, false);
+  assert.match(result.message, /Only 3 of the Apple Pie Slice/);
+});
+
+test('a tip that takes the order over the limit is stopped, with the amount over', () => {
+  const result = checkSpendingLimit(4210, 4000);
+  assert.equal(result.valid, false);
+  assert.match(result.message, /\$2\.10 over your \$40\.00 spending limit/);
+});
+
+test('an order at the limit, or with no limit set, goes through', () => {
+  assert.equal(checkSpendingLimit(4000, 4000).valid, true);
+  assert.equal(checkSpendingLimit(999999, null).valid, true);
+});
+
+test('a time picked before the page sat open is no longer offered later', () => {
+  const pickedAtSix = buildSlots({ location: kirby, now: tuesdayEvening })[0];
+  const anHourLater = new Date(2026, 8, 8, 19, 0);
+  const pastMidnight = new Date(2026, 8, 9, 0, 10);
+
+  for (const now of [anHourLater, pastMidnight]) {
+    const offeredNow = buildSlots({ location: kirby, now });
+    const slot = offeredNow.find((candidate) => candidate.key === pickedAtSix.key);
+    const result = checkSlot({ slot, location: kirby, now });
+    assert.equal(result.valid, false);
+    assert.match(result.message, /choose a time that is still open/);
+  }
 });

@@ -9,6 +9,7 @@ import { MINIMUM_PREP_MINUTES, SLOT_CAPACITY, bookingsInSlot } from './slots.js'
 import { DELIVERY_MINIMUM_CENTS } from './pricing.js';
 import { formatUSD } from './money.js';
 import { MINUTES_PER_DAY } from './hours.js';
+import { quantityInCart, stockFor } from './inventory.js';
 
 /** A result meaning the value works for this order. */
 const OK = { valid: true, message: null };
@@ -59,6 +60,46 @@ export function checkDeliveryMinimum(goodsCents, orderTypeId) {
 }
 
 /**
+ * Checks that everything in the cart is still on the shelf.
+ *
+ * Stock is checked when a dish is added, but staff can mark it sold out after that.
+ *
+ * @param {object[]} lines The cart lines being ordered.
+ * @param {(itemId: string) => object} findItem Looks up a menu item by its ID.
+ * @param {Object<string, number>} stockOverrides Manager edits, keyed by item id.
+ * @returns {{valid: boolean, message: string|null}} The verdict.
+ */
+export function checkCartStock(lines, findItem, stockOverrides) {
+  for (const { itemId } of lines) {
+    const item = findItem(itemId);
+    const stock = stockFor(item, stockOverrides);
+    if (stock === 0) {
+      return fail(`The ${item.name} just sold out. Go back to your order and remove it.`);
+    }
+    if (quantityInCart(lines, itemId) > stock) {
+      return fail(`Only ${stock} of the ${item.name} left. Go back to your order and lower it.`);
+    }
+  }
+  return OK;
+}
+
+/**
+ * Checks the final total, tip included, against the customer's spending limit.
+ *
+ * @param {number} totalCents What the customer would pay.
+ * @param {number|null} capCents The limit, or null when none is set.
+ * @returns {{valid: boolean, message: string|null}} The verdict.
+ */
+export function checkSpendingLimit(totalCents, capCents) {
+  if (capCents === null || totalCents <= capCents) {
+    return OK;
+  }
+  return fail(
+    `You are ${formatUSD(totalCents - capCents)} over your ${formatUSD(capCents)} spending limit. Lower the tip, or go back and change your order.`
+  );
+}
+
+/**
  * Checks that a card has not already expired.
  *
  * A card is good through the last day of its expiration month.
@@ -95,7 +136,7 @@ export function checkCardExpiration(expiry, now) {
  */
 export function checkSlot({ slot, location, now, leadTimeHours = 0, orders = [] }) {
   if (!slot) {
-    return fail('Please choose a time.');
+    return fail('Please choose a time that is still open.');
   }
 
   const minutesFromNow =
