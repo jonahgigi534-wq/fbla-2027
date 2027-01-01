@@ -4,7 +4,7 @@ An online ordering site for [House of Pies](https://houseofpies.com/), the Houst
 
 ## How It Meets the Topic
 
-The topic asks for a digital ordering system for a local business. House of Pies is a local business with two groups to help, so the program has a side for each.
+The topic asks for a digital ordering system for a local business:
 
 **Customers get an easier way to order.**
 
